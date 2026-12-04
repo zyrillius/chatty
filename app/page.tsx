@@ -27,6 +27,19 @@ type Data = { version: string; user: string; models: string[]; chats: Chat[] }; 
 const Logo = ({ size }: { size: number }) => <img src="/icon.svg" width={size} height={size} alt="" />;
 const SunnyFace = ({ size }: { size: number }) => <img src="/sunny.svg" width={size} height={size} alt="" />; // public/sunny.svg
 
+// The captains' faces show Adam's mood at that moment. Adam: an almost-smile in fair winds, red in a gale, steaming in
+// a storm, and tipsy right after the rum. Sunny: grins harder and sweats when Adam is in a gale or a storm.
+type Message = Chat["messages"][number];
+function faceOf(messages: Message[], i: number) {
+  const m = messages[i];
+  if (m.captain === "sunny") return (messages[i - 1]?.mood ?? 2) >= 4 ? "/sunny-nervous.svg" : "/sunny.svg";
+  if (m.overboard) return "/adam-storm.svg";
+  if (messages[i - 1]?.rum) return "/adam-rum.svg";
+  return adamFace(m.mood ?? 2);
+}
+const adamFace = (mood: number) => ["", "/adam-fair.svg", "/icon.svg", "/icon.svg", "/adam-gale.svg", "/adam-storm.svg"][mood];
+const Face = ({ src }: { src: string }) => <img src={src} width={36} height={36} alt="" />;
+
 // Adam's mood, from 1 to 5. The server keeps it on each of his answers. A new chat starts at 2.
 const MOODS = ["", "☀️ Fair winds", "🌤 Light breeze", "⛅ Choppy", "🌧 Gale", "⛈ Storm"];
 const Barometer = ({ mood }: { mood: number }) => (
@@ -190,7 +203,7 @@ export default function Page() {
         {messages.length > 0 && (
           <div className="weather">
             <Barometer mood={mood} />
-            <button className="rum" disabled={!!waiting || hadRum || !chatId} onClick={giveRum}
+            <button className="rum-button" disabled={!!waiting || hadRum || !chatId} onClick={giveRum}
               title={hadRum ? `${NAME} already had his rum in this chat` : `Give ${NAME} a rum: his mood drops one step. Once per chat`}>
               🥃 {hadRum ? "Rum's gone" : "Give rum"}
             </button>
@@ -201,7 +214,7 @@ export default function Page() {
             <p>Ask something silly and watch his mood. Too silly, and it goes overboard. Rum helps.</p></div>}
           {messages.map((m, i) => (
             <div key={i} className={`message ${m.role}${m.rum ? " rum" : ""}${m.captain === "sunny" ? " sunny" : ""}`}>
-              {m.role === "assistant" && <div className="face">{m.captain === "sunny" ? <SunnyFace size={36} /> : <Logo size={36} />}</div>}
+              {m.role === "assistant" && <div className="face"><Face src={faceOf(messages, i)} /></div>}
               {m.role === "user" && m.overboard
                 ? i === sinking
                   ? <><div className="text sinking"><small>{m.name}</small>{m.content}</div><span className="splash" aria-hidden="true">💦</span></>
@@ -217,7 +230,7 @@ export default function Page() {
               <button onClick={() => pickSide("sunny")}>☀️ Sunny</button>
             </div>
           )}
-          {waiting && <div className="message assistant"><div className="face"><Logo size={36} /></div><div className="text"><small>{NAME}</small><div className="sea"><span className="boat">⛵</span></div></div></div>}
+          {waiting && <div className="message assistant"><div className="face"><Face src={adamFace(mood)} /></div><div className="text"><small>{NAME}</small><div className="sea"><span className="boat">⛵</span></div></div></div>}
           <div ref={end} />
         </div>
         {error && <p className="error">{error}</p>}

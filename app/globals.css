@@ -147,13 +147,13 @@ main.mood-5 .messages { animation: swell 2s infinite ease-in-out; --roll: 1.5deg
 /* Bribe the captain: the rum button next to the barometer, and the glass that slides across the bar to Adam */
 .weather { align-self: center; display: flex; align-items: center; gap: 8px; margin-top: 14px; }
 .weather .barometer { margin-top: 0; }
-.rum {
+.rum-button {
   padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; color: var(--ink); background: #fff;
   transition: background 0.15s, transform 0.1s;
 }
-.rum:not(:disabled):hover { background: #fdf3e3; border-color: #f0d6a8; }
-.rum:not(:disabled):active { transform: scale(0.95); }
-.rum:disabled { color: var(--muted); opacity: 0.6; }
+.rum-button:not(:disabled):hover { background: #fdf3e3; border-color: #f0d6a8; }
+.rum-button:not(:disabled):active { transform: scale(0.95); }
+.rum-button:disabled { color: var(--muted); opacity: 0.6; }
 .message.user.rum .text { background: #fdf3e3; border-color: #f0d6a8; font-style: italic; animation: slide 0.9s cubic-bezier(0.2, 0.8, 0.3, 1.2); }
 @keyframes slide { from { transform: translateX(60vw) rotate(8deg); } 70% { transform: translateX(-12px) rotate(-3deg); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .message.user.rum .text { animation: none; } }
