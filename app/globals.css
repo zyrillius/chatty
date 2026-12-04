@@ -124,3 +124,20 @@ main.start .messages { flex: none; overflow: visible; padding-bottom: 28px; }
   aside { border-right: 0; border-bottom: 1px solid var(--line); max-height: 190px; }
   main { padding: 0 14px 14px; }
 }
+
+/* Adam's mood: a barometer above the chat. In a gale the chat rolls, in a storm it rolls hard */
+.barometer {
+  align-self: center; display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 5px 14px;
+  border: 1px solid var(--line); border-radius: 999px; font-size: 13px; color: var(--muted); background: #fff;
+}
+.barometer .scale { display: flex; gap: 3px; }
+.barometer i { width: 14px; height: 6px; border-radius: 3px; background: var(--line); transition: background 0.4s; }
+.barometer.mood-1 i.on, .barometer.mood-2 i.on { background: #4a9fd8; }
+.barometer.mood-3 i.on { background: #e0a43a; }
+.barometer.mood-4 i.on { background: #e06c3a; }
+.barometer.mood-5 i.on { background: #d93025; }
+.barometer.mood-5 { color: #d93025; border-color: #f5c2bf; }
+main.mood-4 .messages { animation: swell 4s infinite ease-in-out; }
+main.mood-5 .messages { animation: swell 2s infinite ease-in-out; --roll: 1.5deg; }
+@keyframes swell { 0%, 100% { transform: rotate(calc(-1 * var(--roll, 0.5deg))); } 50% { transform: rotate(var(--roll, 0.5deg)) translateY(3px); } }
+@media (prefers-reduced-motion: reduce) { main .messages { animation: none !important; } }

@@ -5,7 +5,27 @@ import { Pool } from "pg";
 import pkg from "@/package.json";
 import { setting, signedInUser } from "@/lib/auth";
 
-type Message = { role: string; content: string; name?: string };
+type Message = { role: string; content: string; name?: string; mood?: number }; // mood: only on Adam's answers, 1 to 5
+
+// Adam's mood, from 1 (fair winds) to 5 (storm). The last answer has the chat's mood. A new chat starts at 2.
+const START_MOOD = 2;
+const MOODS = ["", "fair winds: almost friendly", "a light breeze: grumpy as usual", "choppy: annoyed", "a gale: furious, very short answers", "a storm: raging, insult them in one or two lines"];
+function moodOf(messages: Message[]) {
+  return messages.findLast((m) => m.mood)?.mood ?? START_MOOD;
+}
+
+// The model ends its answer with "[mood: N]": how much this question annoyed Adam. We cut it off and move his mood
+// half way towards it, so it builds up over several silly questions. No tag, or a wrong one? The mood stays.
+// Small models write it sloppily, like "**mood:** 3]", so the tag only has to start a line or follow a "[".
+function readMood(text: string, before: number) {
+  const tag = /(?:^|\[)[\s*_]*mood[\s*_]*[:=]?[\s*_]*([1-5])(?!\d)[\s*_]*\]?/gim;
+  const ratings = [...text.matchAll(tag)].map((match) => Number(match[1]));
+  const content = text.replace(tag, "").trim();
+  const rating = ratings.at(-1);
+  if (!rating) return { content, mood: before };
+  const halfWay = (before + rating) / 2; // round towards the rating, so every mood from 1 to 5 can be reached
+  return { content, mood: rating < before ? Math.floor(halfWay) : Math.ceil(halfWay) };
+}
 
 // One table: a row is one chat with all its messages, and the GitHub name of its owner.
 let pool: Pool | undefined;
@@ -16,8 +36,8 @@ async function db(sql: string, values: unknown[] = []) {
   return (await pool.query(sql, values)).rows;
 }
 
-async function askModel(messages: Message[]) {
-  const prompt = readFileSync(path.join(process.cwd(), "prompt.md"), "utf8");
+async function askModel(messages: Message[], mood: number) {
+  const prompt = `${readFileSync(path.join(process.cwd(), "prompt.md"), "utf8")}\n\nYour mood right now: ${mood} of 5, ${MOODS[mood]}.`;
   const response = await fetch(`${setting("LLM_BASE_URL")}/chat/completions`, {
     method: "POST",
     headers: { Authorization: `Bearer ${setting("LLM_API_KEY")}`, "Content-Type": "application/json" },
@@ -66,7 +86,8 @@ export function POST(request: Request) {
       before = mine.messages;
     }
     const question = { role: "user", name: user, content: message };
-    const answer = { role: "assistant", content: await askModel([...before, question]) };
+    const mood = moodOf(before);
+    const answer = { role: "assistant", ...readMood(await askModel([...before, question], mood), mood) };
     const added = JSON.stringify([question, answer]);
     const [chat] = id
       ? await db("UPDATE chats SET messages = messages || $2::jsonb WHERE id = $1 AND owner = $3 RETURNING *", [id, added, user])

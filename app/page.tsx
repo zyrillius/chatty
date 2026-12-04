@@ -5,10 +5,19 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 
 const NAME = "Grumpy Adam"; // the bot's name
 
-type Chat = { id: number; title: string; messages: { role: string; content: string; name?: string }[] };
+type Chat = { id: number; title: string; messages: { role: string; content: string; name?: string; mood?: number }[] };
 type Data = { version: string; user: string; models: string[]; chats: Chat[] }; // the first model is the standard one
 
 const Logo = ({ size }: { size: number }) => <img src="/icon.svg" width={size} height={size} alt="" />;
+
+// Adam's mood, from 1 to 5. The server keeps it on each of his answers. A new chat starts at 2.
+const MOODS = ["", "☀️ Fair winds", "🌤 Light breeze", "⛅ Choppy", "🌧 Gale", "⛈ Storm"];
+const Barometer = ({ mood }: { mood: number }) => (
+  <div className={`barometer mood-${mood}`} title={`${NAME}'s mood: ${mood} of 5`}>
+    <span>{MOODS[mood]}</span>
+    <span className="scale" aria-hidden="true">{[1, 2, 3, 4, 5].map((n) => <i key={n} className={n <= mood ? "on" : ""} />)}</span>
+  </div>
+);
 
 export default function Page() {
   const [data, setData] = useState<Data | null>(null);      // null: still at the door
@@ -106,6 +115,7 @@ export default function Page() {
   }
 
   const messages = waiting ? [...saved, { role: "user", name: data.user, content: waiting }] : saved;
+  const mood = saved.findLast((m) => m.mood)?.mood ?? 2;
 
   return (
     <div className="app">
@@ -122,7 +132,8 @@ export default function Page() {
         </nav>
         <footer>{data.user} · <button onClick={leave}>Log out</button><br />Version {data.version}</footer>
       </aside>
-      <main className={messages.length ? "" : "start"}>
+      <main className={`${messages.length ? "" : "start"} mood-${mood}`}>
+        {messages.length > 0 && <Barometer mood={mood} />}
         <div className="messages">
           {messages.length === 0 && <div className="hello"><Logo size={64} /><h1>What can I help you with?</h1></div>}
           {messages.map((m, i) => (
