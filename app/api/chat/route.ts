@@ -129,13 +129,16 @@ export function GET(request: Request) {
 
 // Gets {"id": 2 or null, "message": "...", "model": "..."} and answers with the saved chat, written by the chosen model.
 // Or {"id": 2, "rum": true}: gives Adam his rum in that chat. Or {"id": 2, "vote": "adam" or "sunny"}: picks a side.
+// Or {"id": 2, "sunny": true, "model": "..."}: Sunny answers Adam. The page asks for it right after Adam's answer,
+// so that Adam's answer shows up first and Sunny follows, like in a real argument.
 // The name in the chat is always the GitHub name: nobody can write as somebody else.
 export function POST(request: Request) {
   return handle(request, async (user) => {
-    const { id, message, rum, model, vote } = await request.json();
+    const { id, message, rum, model, vote, sunny } = await request.json();
     if (vote) return pickSide(id, vote, user);
     const available = await listModels();
     const chosen = available.includes(model) ? model : available[0]; // only a model from the list
+    if (sunny) return sunnySpeaks(id, chosen, user);
     let before: Message[] = [];
     if (id) {
       const [mine] = await db("SELECT messages FROM chats WHERE id = $1 AND owner = $2", [id, user]);
@@ -155,19 +158,25 @@ export function POST(request: Request) {
       answer = { role: "assistant", content: said.content, mood: rum ? mood : said.mood }; // the rum decides, not his rating
     }
     const added = [question, answer];
-    if (!answer.overboard) {                                 // Sunny has his say. He fails? Then Adam had the last word
-      try {
-        const cheer = readMood(await askModel([...before, question, answer], "sunny", chosen), 0).content; // cut off a mood tag he copied
-        if (cheer) added.push({ role: "assistant", captain: "sunny", content: cheer });
-      } catch (error) {
-        console.log(`Captain Sunny stayed quiet: ${(error as Error).message}`);
-      }
-    }
     const [chat] = id
       ? await db("UPDATE chats SET messages = messages || $2::jsonb WHERE id = $1 AND owner = $3 RETURNING *", [id, JSON.stringify(added), user])
       : await db("INSERT INTO chats (title, messages, owner) VALUES ($1, $2, $3) RETURNING *", [message.slice(0, 60), JSON.stringify(added), user]);
     return chat;
   });
+}
+
+// Sunny answers Adam's newest answer, once. Not when Adam threw a message overboard: then Sunny keeps quiet.
+async function sunnySpeaks(id: number, model: string, user: string) {
+  const [mine] = await db("SELECT messages FROM chats WHERE id = $1 AND owner = $2", [id, user]);
+  if (!mine) throw new Error("This chat does not exist, or it is not yours");
+  const messages: Message[] = mine.messages;
+  const last = messages.at(-1);
+  if (!last || captainOf(last) !== "adam" || last.overboard) throw new Error("Captain Sunny has nothing to say right now");
+  const cheer = readMood(await askModel(messages, "sunny", model), 0).content; // cut off a mood tag he copied from Adam
+  if (!cheer) throw new Error("Captain Sunny is lost for words");
+  const added = JSON.stringify([{ role: "assistant", captain: "sunny", content: cheer }]);
+  const [chat] = await db("UPDATE chats SET messages = messages || $2::jsonb WHERE id = $1 AND owner = $3 RETURNING *", [id, added, user]);
+  return chat;
 }
 
 // Who is right? Only about the newest answer, and only once. The vote goes on Sunny's answer, with Adam's new mood.
