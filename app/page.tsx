@@ -8,6 +8,20 @@ const SUNNY = "Captain Sunny"; // his far too cheerful rival, who answers after 
 
 type Chat = { id: number; title: string; messages: { role: string; content: string; name?: string; mood?: number; rum?: boolean; overboard?: boolean; captain?: string; vote?: string }[] };
 const RUM = "🥃 gives Adam a glass of rum"; // the server writes the same words into the chat
+
+// A new chat offers three of these, picked at random: one click, and Adam is already annoyed
+const STARTERS = [
+  "Is a boat a car for water?",
+  "Can I sail with an umbrella?",
+  "What's the pointy end of the boat called?",
+  "Do fish get seasick?",
+  "Why can't I park my boat on the lake?",
+  "Is wind just the lake breathing?",
+  "Can I steer with my feet?",
+  "How many horsepower does a sail have?",
+  "Is it dangerous to sail when it's sunny?",
+  "Do I need a driving licence for a pedalo?",
+];
 type Data = { version: string; user: string; models: string[]; chats: Chat[] }; // the first model is the standard one
 
 const Logo = ({ size }: { size: number }) => <img src="/icon.svg" width={size} height={size} alt="" />;
@@ -31,6 +45,7 @@ export default function Page() {
   const [error, setError] = useState("");
   const [toDelete, setToDelete] = useState<Chat | null>(null); // the chat waiting for "yes, really delete"
   const [sinking, setSinking] = useState<number | null>(null); // the message that Adam just threw overboard
+  const [starters, setStarters] = useState<string[]>([]);    // picked after the page is there, so the server and the page agree
   const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => {                                          // signed in? The cookie says so. Back from GitHub with an error? Show it
@@ -88,9 +103,14 @@ export default function Page() {
     }
   }
 
-  async function send(event: FormEvent) {
+  useEffect(() => { setStarters([...STARTERS].sort(() => Math.random() - 0.5).slice(0, 3)); }, [chatId]);
+
+  function send(event: FormEvent) {
     event.preventDefault();
-    const message = draft.trim();
+    ask(draft.trim());
+  }
+
+  async function ask(message: string) {
     if (!message || waiting) return;
     setError("");
     setDraft("");
@@ -177,7 +197,8 @@ export default function Page() {
           </div>
         )}
         <div className="messages">
-          {messages.length === 0 && <div className="hello"><div className="captains"><Logo size={64} /><span>vs</span><SunnyFace size={64} /></div><h1>What can I help you with?</h1></div>}
+          {messages.length === 0 && <div className="hello"><div className="captains"><Logo size={64} /><span>vs</span><SunnyFace size={64} /></div><h1>What can I help you with?</h1>
+            <p>Ask something silly and watch his mood. Too silly, and it goes overboard. Rum helps.</p></div>}
           {messages.map((m, i) => (
             <div key={i} className={`message ${m.role}${m.rum ? " rum" : ""}${m.captain === "sunny" ? " sunny" : ""}`}>
               {m.role === "assistant" && <div className="face">{m.captain === "sunny" ? <SunnyFace size={36} /> : <Logo size={36} />}</div>}
@@ -207,6 +228,11 @@ export default function Page() {
           </select>
           <button disabled={!draft.trim() || !!waiting} aria-label="Send">↑</button>
         </form>
+        {messages.length === 0 && (
+          <div className="starters">
+            {starters.map((s) => <button key={s} onClick={() => ask(s)}>{s}</button>)}
+          </div>
+        )}
       </main>
       {toDelete && (
         <div className="backdrop" onClick={() => setToDelete(null)}>

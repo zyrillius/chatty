@@ -79,6 +79,7 @@ main.start { justify-content: center; }
 main.start .messages { flex: none; overflow: visible; padding-bottom: 28px; }
 .hello { display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .hello h1 { font-size: 28px; }
+.hello p { color: var(--muted); text-align: center; margin-top: -6px; }
 .hello .captains { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; font-weight: 600; text-transform: uppercase; }
 
 .message { display: flex; gap: 12px; align-items: flex-start; }
@@ -179,3 +180,12 @@ main.mood-5 .messages { animation: swell 2s infinite ease-in-out; --roll: 1.5deg
 .pick button:first-of-type:hover { background: var(--soft); }
 .pick button:last-of-type:hover { background: #fff8db; border-color: #f5e3a3; }
 .pick button:active { transform: scale(0.95); }
+
+/* Starter questions under the message box of a new chat: one click asks them */
+.starters { width: 100%; max-width: 760px; margin: 14px auto 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.starters button {
+  padding: 8px 16px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); background: #fff; font-size: 14px;
+  transition: background 0.15s, transform 0.1s;
+}
+.starters button:hover { background: var(--soft); }
+.starters button:active { transform: scale(0.97); }
