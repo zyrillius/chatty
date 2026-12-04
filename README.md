@@ -36,7 +36,7 @@ It runs online at https://grumpy-adam.vercel.app
 | `DATABASE_URL` | The address of your database. Your host gives it to you |
 | `LLM_BASE_URL` | Where the model runs. On your laptop: Ollama. Online: from your lecturer, without a slash at the end |
 | `LLM_API_KEY` | On your laptop: any word. Online: the real key from your lecturer, only on your host, never in Git |
-| `LLM_MODEL` | The standard model, first in the drop-down. On your laptop: a model from `ollama ls`. Online: from your lecturer. The drop-down also lists every other model the provider has. Very small models, like `qwen3.5:0.8b`, ramble: for good jokes, choose a bigger one |
+| `LLM_MODEL` | The standard model, first in the drop-down. On your laptop: a model from `ollama ls`. Online: from your lecturer. The drop-down also lists the provider's other chat models (not the ones for embeddings, speech or images). Does the provider not answer? Then it shows only this one. Very small models, like `qwen3.5:0.8b`, ramble: for good jokes, choose a bigger one |
 | `AUTH_GITHUB_ID` | The Client ID of your GitHub OAuth app. One app for your laptop, one for your host: the callback address differs |
 | `AUTH_GITHUB_SECRET` | The client secret of that OAuth app. Never in Git |
 | `AUTH_SECRET` | A long random value that signs the login cookie: `openssl rand -base64 32`. Never in Git |
@@ -101,4 +101,4 @@ Open http://localhost:3000 and sign in with GitHub. Stop the app with `Ctrl` + `
 2. **A new version** in `package.json`: a new feature raises the middle number (`2.14.1` to `2.15.0`), a fix the last one (`2.14.1` to `2.14.2`). A change only to `.github/` or to `.md` files needs none.
 3. **A pull request.** GitHub checks that there is a new version and that the app builds, and Claude reviews it.
 4. **Merge** after a teammate approved it. The owner of the repository may merge without an approval (admin bypass in the ruleset). Vercel puts `main` online by itself.
-5. **A release** under **Releases**: tag `v` plus the version, and a few lines on what is new for the people who use it.
+5. **A release**, if the version changed: under **Releases**, tag `v` plus the version, and a few lines on what is new for the people who use it.
