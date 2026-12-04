@@ -50,13 +50,38 @@ async function db(sql: string, values: unknown[] = []) {
   return (await pool.query(sql, values)).rows;
 }
 
-async function askModel(messages: Message[], mood: number) {
+// The provider's models: asked once, then kept, because the page asks for news every three seconds.
+// The model from the settings always comes first: it is the standard one. Models that cannot chat are left out.
+// The provider does not answer? Then only the standard model, and we ask again in a minute.
+const NO_CHAT = /embed|whisper|tts|dall-e|moderation|rerank/i;
+let models: Promise<string[]> | undefined;
+function listModels() {
+  models ??= (async () => {
+    const standard = setting("LLM_MODEL");
+    try {
+      const response = await fetch(`${setting("LLM_BASE_URL")}/models`, {
+        headers: { Authorization: `Bearer ${setting("LLM_API_KEY")}`, "anthropic-version": "2023-06-01" },
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!response.ok) throw new Error(`status ${response.status}`);
+      const ids: string[] = (await response.json()).data.map((model: { id: string }) => model.id);
+      return [standard, ...ids.filter((id) => id !== standard && !NO_CHAT.test(id)).sort()];
+    } catch (error) {
+      console.log(`Could not list the models (${(error as Error).message}), using only ${standard}`);
+      setTimeout(() => { models = undefined; }, 60_000);
+      return [standard];
+    }
+  })();
+  return models;
+}
+
+async function askModel(messages: Message[], mood: number, model: string) {
   const prompt = `${readFileSync(path.join(process.cwd(), "prompt.md"), "utf8")}\n\nYour mood right now: ${mood} of 5, ${MOODS[mood]}.`;
   const response = await fetch(`${setting("LLM_BASE_URL")}/chat/completions`, {
     method: "POST",
     headers: { Authorization: `Bearer ${setting("LLM_API_KEY")}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      model: setting("LLM_MODEL"),
+      model,
       reasoning_effort: "none", // answer right away: a small model on a laptop thinks for a minute
       messages: [{ role: "system", content: prompt }, ...messages.filter((m) => !m.overboard).map(({ role, name, content }) => ({ role, content: name ? `${name}: ${content}` : content }))],
     }),
@@ -83,17 +108,19 @@ export function GET(request: Request) {
   return handle(request, async (user) => ({
     version: pkg.version,
     user,
-    models: [setting("LLM_MODEL")], // what the drop-down on the page shows
+    models: await listModels(), // what the drop-down on the page shows
     chats: await db("SELECT * FROM chats WHERE owner = $1 ORDER BY id DESC", [user]),
   }));
 }
 
-// Gets {"id": 2 or null, "message": "...", "model": "..."} and answers with the saved chat. The model is not used yet.
+// Gets {"id": 2 or null, "message": "...", "model": "..."} and answers with the saved chat, written by the chosen model.
 // Or {"id": 2, "rum": true}: gives Adam his rum in that chat.
 // The name in the chat is always the GitHub name: nobody can write as somebody else.
 export function POST(request: Request) {
   return handle(request, async (user) => {
-    const { id, message, rum } = await request.json();
+    const { id, message, rum, model } = await request.json();
+    const available = await listModels();
+    const chosen = available.includes(model) ? model : available[0]; // only a model from the list
     let before: Message[] = [];
     if (id) {
       const [mine] = await db("SELECT messages FROM chats WHERE id = $1 AND owner = $2", [id, user]);
@@ -109,7 +136,7 @@ export function POST(request: Request) {
       answer = { role: "assistant", content: OVERBOARD[Math.floor(Math.random() * OVERBOARD.length)], mood: 4, overboard: true };
     } else {
       const mood = rum ? Math.max(1, moodOf(before) - 1) : moodOf(before);
-      const said = readMood(await askModel([...before, question], mood), mood);
+      const said = readMood(await askModel([...before, question], mood, chosen), mood);
       answer = { role: "assistant", content: said.content, mood: rum ? mood : said.mood }; // the rum decides, not his rating
     }
     const added = JSON.stringify([question, answer]);
