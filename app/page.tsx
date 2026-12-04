@@ -113,7 +113,7 @@ export default function Page() {
     setError("");
     setWaiting(RUM);
     try {
-      await api("POST", { id: chatId, rum: true });
+      await api("POST", { id: chatId, rum: true, model });
       await load();
     } catch (e) {
       setError((e as Error).message);
