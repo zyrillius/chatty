@@ -11,6 +11,7 @@ const RUM = "🥃 gives Adam a glass of rum"; // the server writes the same word
 type Data = { version: string; user: string; models: string[]; chats: Chat[] }; // the first model is the standard one
 
 const Logo = ({ size }: { size: number }) => <img src="/icon.svg" width={size} height={size} alt="" />;
+const SunnyFace = ({ size }: { size: number }) => <img src="/sunny.svg" width={size} height={size} alt="" />; // public/sunny.svg
 
 // Adam's mood, from 1 to 5. The server keeps it on each of his answers. A new chat starts at 2.
 const MOODS = ["", "☀️ Fair winds", "🌤 Light breeze", "⛅ Choppy", "🌧 Gale", "⛈ Storm"];
@@ -147,7 +148,6 @@ export default function Page() {
 
   const messages = waiting ? [...saved, { role: "user", name: data.user, content: waiting, rum: waiting === RUM }] : saved;
   const hadRum = saved.some((m) => m.rum);
-  const lastAdam = messages.findLastIndex((m) => m.role === "assistant" && m.captain !== "sunny"); // his face shows there
   const canPick = !waiting && saved.at(-1)?.captain === "sunny" && !saved.at(-1)?.vote;
   const mood = saved.findLast((m) => m.mood)?.mood ?? 2;
 
@@ -177,10 +177,10 @@ export default function Page() {
           </div>
         )}
         <div className="messages">
-          {messages.length === 0 && <div className="hello"><Logo size={64} /><h1>What can I help you with?</h1></div>}
+          {messages.length === 0 && <div className="hello"><div className="captains"><Logo size={64} /><span>vs</span><SunnyFace size={64} /></div><h1>What can I help you with?</h1></div>}
           {messages.map((m, i) => (
             <div key={i} className={`message ${m.role}${m.rum ? " rum" : ""}${m.captain === "sunny" ? " sunny" : ""}`}>
-              {m.role === "assistant" && <div className="face">{m.captain === "sunny" ? "☀️" : i === lastAdam && !waiting && <Logo size={28} />}</div>}
+              {m.role === "assistant" && <div className="face">{m.captain === "sunny" ? <SunnyFace size={36} /> : <Logo size={36} />}</div>}
               {m.role === "user" && m.overboard
                 ? i === sinking
                   ? <><div className="text sinking"><small>{m.name}</small>{m.content}</div><span className="splash" aria-hidden="true">💦</span></>
@@ -196,7 +196,7 @@ export default function Page() {
               <button onClick={() => pickSide("sunny")}>☀️ Sunny</button>
             </div>
           )}
-          {waiting && <div className="message assistant"><div className="face"><Logo size={28} /></div><div className="text"><small>{NAME}</small><div className="sea"><span className="boat">⛵</span></div></div></div>}
+          {waiting && <div className="message assistant"><div className="face"><Logo size={36} /></div><div className="text"><small>{NAME}</small><div className="sea"><span className="boat">⛵</span></div></div></div>}
           <div ref={end} />
         </div>
         {error && <p className="error">{error}</p>}

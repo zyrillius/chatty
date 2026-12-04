@@ -79,11 +79,12 @@ main.start { justify-content: center; }
 main.start .messages { flex: none; overflow: visible; padding-bottom: 28px; }
 .hello { display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .hello h1 { font-size: 28px; }
+.hello .captains { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; font-weight: 600; text-transform: uppercase; }
 
 .message { display: flex; gap: 12px; align-items: flex-start; }
 .message .text { white-space: pre-wrap; padding: 10px 18px; border: 1px solid var(--line); border-radius: var(--radius); max-width: 75%; }
 .message small { display: block; color: var(--muted); font-size: 12px; }
-.message .face { width: 28px; flex-shrink: 0; padding-top: 8px; }
+.message .face { width: 36px; flex-shrink: 0; padding-top: 4px; }
 .message.user { justify-content: flex-end; }
 .message.user .text { background: var(--soft); border-color: var(--soft); }
 .message.user small { text-align: right; }
@@ -171,7 +172,6 @@ main.mood-5 .messages { animation: swell 2s infinite ease-in-out; --roll: 1.5deg
 @media (prefers-reduced-motion: reduce) { .message .text.sinking, .splash, .message .text.sunk { animation: none; } .message .text.sinking { opacity: 0.4; } }
 
 /* The rival captain: Captain Sunny, in sunshine yellow, and "Who's right?" under the newest answer */
-.message.sunny .face { font-size: 22px; line-height: 1; padding-top: 10px; text-align: center; }
 .message.sunny .text { background: #fff8db; border-color: #f5e3a3; }
 .message .verdict { margin-top: 6px; font-style: italic; }
 .pick { align-self: center; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
