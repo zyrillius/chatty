@@ -2,6 +2,8 @@
 
 A small chat app: one page, one backend file, one database table. Built with Next.js, TypeScript and PostgreSQL.
 
+It runs online at https://grumpy-adam.vercel.app
+
 | File | What it is |
 | --- | --- |
 | `app/page.tsx` | The frontend: the page you see |
@@ -34,7 +36,7 @@ Create an OAuth app on github.com: **Settings**, **Developer settings**, **OAuth
 | Where | Homepage URL | Authorization callback URL |
 | --- | --- | --- |
 | Your laptop | `http://localhost:3000` | `http://localhost:3000/api/login/callback` |
-| Online | `https://your-app.vercel.app` | `https://your-app.vercel.app/api/login/callback` |
+| Online | `https://grumpy-adam.vercel.app` | `https://grumpy-adam.vercel.app/api/login/callback` |
 
 GitHub allows one callback address per app, so make one app for each. Preview addresses on Vercel cannot sign in.
 
