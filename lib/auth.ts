@@ -42,6 +42,7 @@ export function readCookie(request: Request, name: string) {
 
 // The GitHub name of whoever sends this request, or null. Someone removed from ALLOWED_USERS is out at once.
 export function signedInUser(request: Request): string | null {
+  if (process.env.AUTH_DISABLED === "true") return process.env.LOCAL_USER || "local"; // local development only
   const cookie = readCookie(request, SESSION);
   if (!cookie) return null;
   const [login, expires, signature] = cookie.split(".");

@@ -114,7 +114,7 @@ export default function Page() {
               <div className="text"><small>{m.role === "assistant" ? NAME : m.name}</small>{m.content}</div>
             </div>
           ))}
-          {waiting && <div className="message assistant"><div className="face"><Logo size={28} /></div><div className="text"><small>{NAME}</small><div className="dots"><i /><i /><i /></div></div></div>}
+          {waiting && <div className="message assistant"><div className="face"><Logo size={28} /></div><div className="text"><small>{NAME}</small><div className="sea"><span className="boat">⛵</span></div></div></div>}
           <div ref={end} />
         </div>
         {error && <p className="error">{error}</p>}
