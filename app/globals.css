@@ -220,3 +220,20 @@ main.mood-5 .messages { animation: swell 2s infinite ease-in-out; --roll: 1.5deg
 .typing i:nth-child(3) { animation-delay: 0.3s; }
 @keyframes hop { 0%, 60%, 100% { transform: none; opacity: 0.5; } 30% { transform: translateY(-5px); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .typing i { animation: none; } }
+
+/* The leaderboard: who made Adam angriest, and who calmed him down, in the last 7 days */
+aside footer .trophy { color: var(--ink); font-weight: 500; padding: 4px 0; }
+aside footer .trophy:hover { text-decoration: underline; }
+.dialog.board { width: min(560px, 94vw); }
+.dialog.board > p { margin-bottom: 14px; font-style: italic; }
+.boards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 12px; }
+.boards section { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.boards h3 { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-bottom: 8px; }
+.boards ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.boards li span { overflow-wrap: anywhere; }
+.boards li b { float: right; font-weight: 600; margin-left: 8px; }
+.boards li small { float: right; color: var(--muted); margin-left: 6px; }
+.boards li.me { font-weight: 600; color: #1f6fa8; }
+.boards .empty { color: var(--muted); font-size: 13px; margin: 0; }
+.dialog .legend { display: block; color: var(--muted); font-size: 12px; margin-bottom: 16px; }
+@media (max-width: 720px) { .boards { grid-template-columns: 1fr; } }
