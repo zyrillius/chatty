@@ -36,7 +36,7 @@ It runs online at https://grumpy-adam.vercel.app
 | `DATABASE_URL` | The address of your database. Your host gives it to you |
 | `LLM_BASE_URL` | Where the model runs. On your laptop: Ollama. Online: from your lecturer, without a slash at the end |
 | `LLM_API_KEY` | On your laptop: any word. Online: the real key from your lecturer, only on your host, never in Git |
-| `LLM_MODEL` | The standard model, first in the drop-down. On your laptop: a model from `ollama ls`. Online: from your lecturer. The drop-down also lists the provider's other chat models (not the ones for embeddings, speech or images). Does the provider not answer? Then it shows only this one. Very small models, like `qwen3.5:0.8b`, ramble: for good jokes, choose a bigger one |
+| `LLM_MODEL` | The standard model, first in the drop-down. On your laptop: a model from `ollama ls`. Online: from your lecturer. The drop-down also lists the provider's other models, without the ones whose name says they cannot chat (like `embed`, `tts` or `whisper`): a rough filter, so now and then one slips through. Does the provider not answer? Then it shows only this one. Very small models, like `qwen3.5:0.8b`, ramble: for good jokes, choose a bigger one |
 | `AUTH_GITHUB_ID` | The Client ID of your GitHub OAuth app. One app for your laptop, one for your host: the callback address differs |
 | `AUTH_GITHUB_SECRET` | The client secret of that OAuth app. Never in Git |
 | `AUTH_SECRET` | A long random value that signs the login cookie: `openssl rand -base64 32`. Never in Git |
