@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <style>
+    .rays { transform-origin: 32px 34px; animation: spin 20s linear infinite }
+    .wink { transform-box: fill-box; transform-origin: center; animation: wink 5s ease-in-out infinite }
+    .sparkle { transform-box: fill-box; transform-origin: center; animation: twinkle 2.5s ease-in-out infinite }
+    @keyframes spin { to { transform: rotate(360deg) } }
+    @keyframes wink { 0%, 86%, 100% { transform: none } 90%, 94% { transform: scaleY(0.1) } }
+    @keyframes twinkle { 0%, 100% { transform: scale(0.3); opacity: 0 } 50% { transform: scale(1); opacity: 1 } }
+    .sweat { animation: drip 2s ease-in infinite }
+    @keyframes drip { 0%, 40% { transform: none; opacity: 1 } 100% { transform: translateY(8px); opacity: 0 } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important } }
+  </style>
+  <!-- background -->
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="#fff3c4"/>
+  <!-- sun rays, turning slowly -->
+  <g class="rays" stroke="#ffd166" stroke-width="3" stroke-linecap="round">
+    <path d="M32 3v5M32 60v1M5 34h3M56 34h3M12 14l3 3M52 14l-3 3M12 54l3-3M52 54l-3-3"/>
+  </g>
+  <!-- ears -->
+  <circle cx="18" cy="37" r="3.5" fill="#f7d2b0" stroke="#0c2d48" stroke-width="2"/>
+  <circle cx="46" cy="37" r="3.5" fill="#f7d2b0" stroke="#0c2d48" stroke-width="2"/>
+  <!-- face -->
+  <ellipse cx="32" cy="37" rx="14" ry="15" fill="#f7d2b0" stroke="#0c2d48" stroke-width="2"/>
+  <!-- blond hair under the cap -->
+  <path d="M18.5 29c1 3 3 4 5 3l-1-4M45.5 29c-1 3-3 4-5 3l1-4" fill="#ffc94d" stroke="#0c2d48" stroke-width="1.5" stroke-linejoin="round"/>
+  <!-- rosy cheeks -->
+  <circle cx="22.5" cy="42" r="3" fill="#ff8f8f" opacity="0.55"/>
+  <circle cx="41.5" cy="42" r="3" fill="#ff8f8f" opacity="0.55"/>
+  <!-- happy raised brows -->
+  <g stroke="#0c2d48" stroke-width="2" stroke-linecap="round" fill="none">
+    <path d="M23 30q3-2.5 6 0"/>
+    <path d="M35 30q3-2.5 6 0"/>
+  </g>
+  <!-- eyes: the right one winks -->
+  <circle cx="26" cy="35" r="2" fill="#0c2d48"/>
+  <circle cx="26.7" cy="34.3" r="0.6" fill="#fff"/>
+  <g class="wink">
+    <circle cx="38" cy="35" r="2" fill="#0c2d48"/>
+    <circle cx="38.7" cy="34.3" r="0.6" fill="#fff"/>
+  </g>
+  <!-- small nose -->
+  <path d="M32 37.5q-2 3 0 3.5" stroke="#0c2d48" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+  <!-- huge grin with teeth -->
+  <path d="M21 43.5q11 2.5 22 0q-2 10-11 10t-11-10Z" fill="#fff" stroke="#0c2d48" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M23 47.5q9 1.4 18 0" stroke="#0c2d48" stroke-width="1" fill="none"/>
+  <!-- a sparkle on the teeth -->
+  <path class="sparkle" d="M46 47l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1Z" fill="#ffd166" stroke="#e0a43a" stroke-width="0.6"/>
+  <!-- a nervous drop of sweat -->
+  <path class="sweat" d="M47 29q-2.5 3.5-2.5 5a2.5 2.5 0 0 0 5 0q0-1.5-2.5-5Z" fill="#9fd3ff" stroke="#0c2d48" stroke-width="1.2"/>
+  <!-- white sailor's cap with a sun badge -->
+  <path d="M17 26c0-8 7-13 15-13s15 5 15 13Z" fill="#fff" stroke="#0c2d48" stroke-width="2" stroke-linejoin="round"/>
+  <rect x="16" y="24" width="32" height="5" rx="2.5" fill="#ffd166" stroke="#0c2d48" stroke-width="1.5"/>
+  <circle cx="32" cy="19" r="3" fill="#ffd166" stroke="#e0a43a" stroke-width="1"/>
+</svg>

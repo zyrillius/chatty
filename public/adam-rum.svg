@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <style>
+    .brows { transform-box: fill-box; transform-origin: center; animation: frown 6s ease-in-out infinite }
+    .smoke { animation: puff 4s ease-in-out infinite; opacity: 0 }
+    @keyframes frown { 0%, 80%, 100% { transform: none } 85%, 92% { transform: translateY(1.5px) } }
+    @keyframes puff { 0% { opacity: 0; transform: translateY(2px) } 30% { opacity: 0.8 } 100% { opacity: 0; transform: translateY(-8px) } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important } }
+  </style>
+  <!-- background -->
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="#e8f2fb"/>
+  <!-- face -->
+  <ellipse cx="32" cy="35" rx="15" ry="16" fill="#f2c9a5" stroke="#0c2d48" stroke-width="2"/>
+  <!-- ears -->
+  <circle cx="17" cy="36" r="3.5" fill="#f2c9a5" stroke="#0c2d48" stroke-width="2"/>
+  <circle cx="47" cy="36" r="3.5" fill="#f2c9a5" stroke="#0c2d48" stroke-width="2"/>
+  <!-- beard -->
+  <path d="M17 37c0 13 7 22 15 22s15-9 15-22c-3 4-6 5-9 4-2-1-4-1-6-1s-4 0-6 1c-3 1-6 0-9-4Z" fill="#e6e9ee" stroke="#0c2d48" stroke-width="2" stroke-linejoin="round"/>
+  <!-- crooked grin -->
+  <circle cx="23" cy="40" r="2.6" fill="#ff8f8f" opacity="0.5"/>
+  <circle cx="41" cy="40" r="2.6" fill="#ff8f8f" opacity="0.5"/>
+  <path d="M26 45.5q6 4 11-1.5" stroke="#0c2d48" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+  <!-- nose -->
+  <ellipse cx="32" cy="39" rx="3.2" ry="2.6" fill="#e0566a" stroke="#0c2d48" stroke-width="1.5"/>
+  <!-- eyes -->
+  <path d="M24 34.5q2 1.5 4 0M36 34.5q2 1.5 4 0" stroke="#0c2d48" stroke-width="2" stroke-linecap="round" fill="none"/>
+  <!-- angry brows -->
+  <g class="brows" stroke="#0c2d48" stroke-width="2.8" stroke-linecap="round">
+    <path d="M22 30.5l7-0.5"/>
+    <path d="M42 29l-7 1"/>
+  </g>
+  <!-- captain's hat -->
+  <path d="M15 24c1-8 8-13 17-13s16 5 17 13Z" fill="#0c2d48"/>
+  <rect x="14" y="22" width="36" height="5" rx="2.5" fill="#1f6fa8" stroke="#0c2d48" stroke-width="1.5"/>
+  <circle cx="32" cy="17" r="2.6" fill="#ffd166"/>
+  <!-- pipe -->
+  <path d="M37 47l8 3" stroke="#5a3b22" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M44 46h5v5a2.5 2.5 0 0 1-5 0Z" fill="#7a4f2c" stroke="#0c2d48" stroke-width="1.2"/>
+  <g class="smoke" fill="none" stroke="#9fb3c4" stroke-width="1.5" stroke-linecap="round">
+    <path d="M47 43q-2-2 0-4t0-4"/>
+  </g>
+</svg>
