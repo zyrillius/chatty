@@ -4,8 +4,9 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 
 const NAME = "Grumpy Adam"; // the bot's name
+const SUNNY = "Captain Sunny"; // his far too cheerful rival, who answers after him
 
-type Chat = { id: number; title: string; messages: { role: string; content: string; name?: string; mood?: number; rum?: boolean; overboard?: boolean }[] };
+type Chat = { id: number; title: string; messages: { role: string; content: string; name?: string; mood?: number; rum?: boolean; overboard?: boolean; captain?: string; vote?: string }[] };
 const RUM = "🥃 gives Adam a glass of rum"; // the server writes the same words into the chat
 type Data = { version: string; user: string; models: string[]; chats: Chat[] }; // the first model is the standard one
 
@@ -121,6 +122,17 @@ export default function Page() {
     setWaiting("");
   }
 
+  async function pickSide(vote: string) {                    // who is right? Sunny: Adam gets grumpier. Adam: he calms down
+    if (waiting) return;
+    setError("");
+    try {
+      await api("POST", { id: chatId, vote });
+      await load();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
   if (!data) {
     return (
       <div className="gate">
@@ -135,6 +147,8 @@ export default function Page() {
 
   const messages = waiting ? [...saved, { role: "user", name: data.user, content: waiting, rum: waiting === RUM }] : saved;
   const hadRum = saved.some((m) => m.rum);
+  const lastAdam = messages.findLastIndex((m) => m.role === "assistant" && m.captain !== "sunny"); // his face shows there
+  const canPick = !waiting && saved.at(-1)?.captain === "sunny" && !saved.at(-1)?.vote;
   const mood = saved.findLast((m) => m.mood)?.mood ?? 2;
 
   return (
@@ -165,15 +179,23 @@ export default function Page() {
         <div className="messages">
           {messages.length === 0 && <div className="hello"><Logo size={64} /><h1>What can I help you with?</h1></div>}
           {messages.map((m, i) => (
-            <div key={i} className={`message ${m.role}${m.rum ? " rum" : ""}`}>
-              {m.role === "assistant" && <div className="face">{i === messages.length - 1 && <Logo size={28} />}</div>}
+            <div key={i} className={`message ${m.role}${m.rum ? " rum" : ""}${m.captain === "sunny" ? " sunny" : ""}`}>
+              {m.role === "assistant" && <div className="face">{m.captain === "sunny" ? "☀️" : i === lastAdam && !waiting && <Logo size={28} />}</div>}
               {m.role === "user" && m.overboard
                 ? i === sinking
                   ? <><div className="text sinking"><small>{m.name}</small>{m.content}</div><span className="splash" aria-hidden="true">💦</span></>
                   : <div className="text sunk"><small>{m.name} · 🌊 thrown overboard</small><s>{m.content}</s></div>
-                : <div className="text"><small>{m.role === "assistant" ? NAME : m.name}</small>{m.content}</div>}
+                : <div className="text"><small>{m.role === "user" ? m.name : m.captain === "sunny" ? SUNNY : NAME}</small>{m.content}
+                    {m.vote && <small className="verdict">{m.vote === "sunny" ? "☀️ You sided with Sunny. Adam is furious" : "⚓ You sided with Adam. He almost smiled"}</small>}</div>}
             </div>
           ))}
+          {canPick && (
+            <div className="pick">
+              Who&apos;s right?
+              <button onClick={() => pickSide("adam")}>⚓ Adam</button>
+              <button onClick={() => pickSide("sunny")}>☀️ Sunny</button>
+            </div>
+          )}
           {waiting && <div className="message assistant"><div className="face"><Logo size={28} /></div><div className="text"><small>{NAME}</small><div className="sea"><span className="boat">⛵</span></div></div></div>}
           <div ref={end} />
         </div>

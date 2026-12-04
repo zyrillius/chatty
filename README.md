@@ -9,6 +9,7 @@ It runs online at https://grumpy-adam.vercel.app
 | `app/page.tsx` | The frontend: the page you see |
 | `app/api/chat/route.ts` | The backend: saves the chats and asks the model |
 | `prompt.md` | What the bot is and how it answers |
+| `sunny.md` | Captain Sunny, his far too cheerful rival, who answers after him |
 | `docker-compose.yml` | Starts the app and its database on your laptop, with Docker |
 | `package.json` | The libraries, and the version of the app |
 | `Dockerfile` | The recipe for the package |

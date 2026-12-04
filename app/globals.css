@@ -169,3 +169,13 @@ main.mood-5 .messages { animation: swell 2s infinite ease-in-out; --roll: 1.5deg
 .message .text.sunk { background: none; border-style: dashed; color: var(--muted); animation: surface 0.6s; }
 @keyframes surface { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .message .text.sinking, .splash, .message .text.sunk { animation: none; } .message .text.sinking { opacity: 0.4; } }
+
+/* The rival captain: Captain Sunny, in sunshine yellow, and "Who's right?" under the newest answer */
+.message.sunny .face { font-size: 22px; line-height: 1; padding-top: 10px; text-align: center; }
+.message.sunny .text { background: #fff8db; border-color: #f5e3a3; }
+.message .verdict { margin-top: 6px; font-style: italic; }
+.pick { align-self: center; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.pick button { padding: 5px 14px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); background: #fff; transition: background 0.15s, transform 0.1s; }
+.pick button:first-of-type:hover { background: var(--soft); }
+.pick button:last-of-type:hover { background: #fff8db; border-color: #f5e3a3; }
+.pick button:active { transform: scale(0.95); }
