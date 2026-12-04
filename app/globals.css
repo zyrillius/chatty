@@ -130,12 +130,12 @@ main.start .messages { flex: none; overflow: visible; padding-bottom: 28px; }
 @media (max-width: 720px) {
   .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   aside {
-    display: grid; grid-template-columns: 1fr auto auto; grid-template-areas: "brand new footer" "nav nav nav";
+    display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, auto); grid-template-areas: "brand new footer" "nav nav nav";
     align-items: center; gap: 8px 10px; padding: 10px 12px; border-right: 0; border-bottom: 1px solid var(--line);
   }
-  .brand { grid-area: brand; padding: 0; font-size: 17px; min-width: 0; white-space: nowrap; }
+  .brand { grid-area: brand; padding: 0; font-size: 17px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .new { grid-area: new; margin: 0; padding: 7px 14px; font-size: 14px; }
-  aside footer { grid-area: footer; padding: 0; font-size: 11px; text-align: right; }
+  aside footer { grid-area: footer; min-width: 0; max-width: 34vw; padding: 0; font-size: 11px; text-align: right; overflow-wrap: anywhere; } /* a long name breaks */
   nav { grid-area: nav; flex-direction: row; overflow-x: auto; overflow-y: hidden; gap: 6px; }
   nav:empty { display: none; }
   nav .item { flex: none; max-width: 210px; border: 1px solid var(--line); border-radius: 999px; background: #fff; }
