@@ -155,3 +155,17 @@ main.mood-5 .messages { animation: swell 2s infinite ease-in-out; --roll: 1.5deg
 .message.user.rum .text { background: #fdf3e3; border-color: #f0d6a8; font-style: italic; animation: slide 0.9s cubic-bezier(0.2, 0.8, 0.3, 1.2); }
 @keyframes slide { from { transform: translateX(60vw) rotate(8deg); } 70% { transform: translateX(-12px) rotate(-3deg); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .message.user.rum .text { animation: none; } }
+
+/* Man overboard: in a storm Adam lifts your message, throws it over the side, and it sinks with a splash */
+.message.user { position: relative; }
+.message .text.sinking { animation: overboard 1.3s cubic-bezier(0.5, 0, 0.9, 0.5) forwards; }
+@keyframes overboard {
+  0% { transform: none; }
+  25% { transform: translate(-30px, -26px) rotate(-12deg); }
+  100% { transform: translate(-90px, 260px) rotate(-70deg); opacity: 0; }
+}
+.splash { position: absolute; right: 40%; bottom: -10px; font-size: 34px; opacity: 0; animation: splash 0.8s 0.9s ease-out; }
+@keyframes splash { 0% { opacity: 0; transform: scale(0.3); } 40% { opacity: 1; transform: scale(1.3) translateY(-10px); } 100% { opacity: 0; transform: scale(1.6) translateY(-20px); } }
+.message .text.sunk { background: none; border-style: dashed; color: var(--muted); animation: surface 0.6s; }
+@keyframes surface { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .message .text.sinking, .splash, .message .text.sunk { animation: none; } .message .text.sinking { opacity: 0.4; } }
