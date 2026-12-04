@@ -20,7 +20,23 @@ A small chat app: one page, one backend file, one database table. Built with Nex
 | `LLM_BASE_URL` | Where the model runs. On your laptop: Ollama. Online: from your lecturer, without a slash at the end |
 | `LLM_API_KEY` | On your laptop: any word. Online: the real key from your lecturer, only on your host, never in Git |
 | `LLM_MODEL` | On your laptop: a model from `ollama ls`. Online: from your lecturer |
-| `ACCESS_CODE` | A code that your group chooses. Everyone who wants to chat needs it |
+| `AUTH_GITHUB_ID` | The Client ID of your GitHub OAuth app. One app for your laptop, one for your host: the callback address differs |
+| `AUTH_GITHUB_SECRET` | The client secret of that OAuth app. Never in Git |
+| `AUTH_SECRET` | A long random value that signs the login cookie: `openssl rand -base64 32`. Never in Git |
+| `ALLOWED_USERS` | The GitHub names that may sign in, separated by commas, for example `zyrillius,jbaettig` |
+
+## Sign in with GitHub
+
+Everybody signs in with GitHub and sees only their own chats. Only the names in `ALLOWED_USERS` get in.
+
+Create an OAuth app on github.com: **Settings**, **Developer settings**, **OAuth Apps**, **New OAuth App**. The callback address is your app's address plus `/api/login/callback`:
+
+| Where | Homepage URL | Authorization callback URL |
+| --- | --- | --- |
+| Your laptop | `http://localhost:3000` | `http://localhost:3000/api/login/callback` |
+| Online | `https://your-app.vercel.app` | `https://your-app.vercel.app/api/login/callback` |
+
+GitHub allows one callback address per app, so make one app for each. Preview addresses on Vercel cannot sign in.
 
 ## Run it on your laptop
 
@@ -58,4 +74,4 @@ npm run dev:pglite
 
 Your chats are kept in the folder `.data`. Start it only once at a time. When you stop it, it may print an error: that is fine.
 
-Open http://localhost:3000. The access code is `change-me`. Stop the app with `Ctrl` + `C`, and before you change from one way to the other, also run `docker compose down`. Your chats stay.
+Open http://localhost:3000 and sign in with GitHub. Stop the app with `Ctrl` + `C`, and before you change from one way to the other, also run `docker compose down`. Your chats stay.
