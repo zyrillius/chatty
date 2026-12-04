@@ -17,6 +17,7 @@ export default function Page() {
   const [draft, setDraft] = useState("");
   const [waiting, setWaiting] = useState("");                // the question that the model is answering
   const [error, setError] = useState("");
+  const [toDelete, setToDelete] = useState<Chat | null>(null); // the chat waiting for "yes, really delete"
   const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => {                                          // signed in? The cookie says so. Back from GitHub with an error? Show it
@@ -61,6 +62,19 @@ export default function Page() {
     }
   }
 
+  async function remove() {
+    if (!toDelete) return;
+    const { id } = toDelete;
+    setToDelete(null);
+    try {
+      await api("DELETE", { id });
+      if (id === chatId) location.hash = "";
+      await load();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
   async function send(event: FormEvent) {
     event.preventDefault();
     const message = draft.trim();
@@ -100,7 +114,10 @@ export default function Page() {
         <button className="new" disabled={!!waiting} onClick={() => { location.hash = ""; }}><span>+</span> New chat</button>
         <nav>
           {data.chats.map((c) => (
-            <button key={c.id} className={c.id === chatId ? "active" : ""} disabled={!!waiting} onClick={() => { location.hash = String(c.id); }}>{c.title}</button>
+            <div key={c.id} className="item">
+              <button className={c.id === chatId ? "active" : ""} disabled={!!waiting} onClick={() => { location.hash = String(c.id); }}>{c.title}</button>
+              <button className="delete" disabled={!!waiting} aria-label={`Delete ${c.title}`} title="Delete" onClick={() => setToDelete(c)}>🗑</button>
+            </div>
           ))}
         </nav>
         <footer>{data.user} · <button onClick={leave}>Log out</button><br />Version {data.version}</footer>
@@ -126,6 +143,18 @@ export default function Page() {
           <button disabled={!draft.trim() || !!waiting} aria-label="Send">↑</button>
         </form>
       </main>
+      {toDelete && (
+        <div className="backdrop" onClick={() => setToDelete(null)}>
+          <div className="dialog" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+            <h2>Delete this conversation?</h2>
+            <p>&ldquo;{toDelete.title}&rdquo; will be gone for good.</p>
+            <div className="actions">
+              <button onClick={() => setToDelete(null)} autoFocus>Cancel</button>
+              <button className="danger" onClick={remove}>Yes, delete</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-// The whole backend: one address, /api/chat. GET lists your chats, POST asks the model.
+// The whole backend: one address, /api/chat. GET lists your chats, POST asks the model, DELETE removes a chat.
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { Pool } from "pg";
@@ -72,5 +72,15 @@ export function POST(request: Request) {
       ? await db("UPDATE chats SET messages = messages || $2::jsonb WHERE id = $1 AND owner = $3 RETURNING *", [id, added, user])
       : await db("INSERT INTO chats (title, messages, owner) VALUES ($1, $2, $3) RETURNING *", [message.slice(0, 60), added, user]);
     return chat;
+  });
+}
+
+// Gets {"id": 2} and deletes that chat, but only if it is yours.
+export function DELETE(request: Request) {
+  return handle(request, async (user) => {
+    const { id } = await request.json();
+    const deleted = await db("DELETE FROM chats WHERE id = $1 AND owner = $2 RETURNING id", [id, user]);
+    if (!deleted.length) throw new Error("This chat does not exist, or it is not yours");
+    return { id };
   });
 }
