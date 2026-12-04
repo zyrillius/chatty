@@ -25,11 +25,11 @@ It runs online at https://grumpy-adam.vercel.app
 | `AUTH_GITHUB_ID` | The Client ID of your GitHub OAuth app. One app for your laptop, one for your host: the callback address differs |
 | `AUTH_GITHUB_SECRET` | The client secret of that OAuth app. Never in Git |
 | `AUTH_SECRET` | A long random value that signs the login cookie: `openssl rand -base64 32`. Never in Git |
-| `ALLOWED_USERS` | The GitHub names that may sign in, separated by commas, for example `zyrillius,jbaettig` |
+| `ALLOWED_USERS` | The GitHub names that may sign in, separated by commas, for example `zyrillius,jbaettig`. Or `*`: everyone with a GitHub account |
 
 ## Sign in with GitHub
 
-Everybody signs in with GitHub and sees only their own chats. Only the names in `ALLOWED_USERS` get in.
+Everybody signs in with GitHub and sees only their own chats. Only the names in `ALLOWED_USERS` get in, or everyone if it is `*`. Careful with `*`: every answer uses your model key, so anyone who finds your app can use it up.
 
 Create an OAuth app on github.com: **Settings**, **Developer settings**, **OAuth Apps**, **New OAuth App**. The callback address is your app's address plus `/api/login/callback`:
 

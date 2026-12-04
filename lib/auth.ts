@@ -11,10 +11,10 @@ export function setting(name: string) {
   return value;
 }
 
-// ALLOWED_USERS: GitHub names, separated by commas. Only they may sign in.
+// ALLOWED_USERS: GitHub names, separated by commas. Only they may sign in. "*" lets in everyone with a GitHub account.
 export function isAllowed(login: string) {
   const allowed = setting("ALLOWED_USERS").split(",").map((name) => name.trim().toLowerCase());
-  return allowed.includes(login.toLowerCase());
+  return allowed.includes("*") || allowed.includes(login.toLowerCase());
 }
 
 function sign(value: string) {
