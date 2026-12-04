@@ -5,7 +5,18 @@ import { Pool } from "pg";
 import pkg from "@/package.json";
 import { setting, signedInUser } from "@/lib/auth";
 
-type Message = { role: string; content: string; name?: string; mood?: number; rum?: boolean; overboard?: boolean }; // mood: only on Adam's answers, 1 to 5
+// mood: Adam's mood after this message, 1 to 5. captain: who wrote an answer, Adam if it is missing.
+type Message = { role: string; content: string; name?: string; mood?: number; rum?: boolean; overboard?: boolean; captain?: Captain; vote?: Captain };
+type Captain = "adam" | "sunny";
+
+// The rival captain: after each of Adam's answers, Captain Sunny answers too, far too cheerful, with his own prompt.
+// You pick a side: side with Sunny, and Adam gets one step grumpier. Side with Adam, and he calms down one step.
+// The paths are written out, so that Vercel knows to ship both prompt files.
+const CAPTAINS: Record<Captain, { name: string; prompt: string }> = {
+  adam: { name: "Grumpy Adam", prompt: path.join(process.cwd(), "prompt.md") },
+  sunny: { name: "Captain Sunny", prompt: path.join(process.cwd(), "sunny.md") },
+};
+const captainOf = (m: Message) => (m.role === "assistant" ? m.captain ?? "adam" : undefined);
 
 // Bribe the captain: once per chat you can give Adam a rum. He drinks it, and his mood drops by one step.
 const RUM = "🥃 gives Adam a glass of rum";
@@ -75,15 +86,18 @@ function listModels() {
   return models;
 }
 
-async function askModel(messages: Message[], mood: number, model: string) {
-  const prompt = `${readFileSync(path.join(process.cwd(), "prompt.md"), "utf8")}\n\nYour mood right now: ${mood} of 5, ${MOODS[mood]}.`;
+// Asks the model as one of the captains. His own answers are his, everything else comes in with the name of who said it.
+async function askModel(messages: Message[], captain: Captain, model: string, extra = "") {
+  const prompt = readFileSync(CAPTAINS[captain].prompt, "utf8") + extra;
+  const said = (m: Message) => (m.role === "user" ? m.name : CAPTAINS[captainOf(m)!].name);
   const response = await fetch(`${setting("LLM_BASE_URL")}/chat/completions`, {
     method: "POST",
     headers: { Authorization: `Bearer ${setting("LLM_API_KEY")}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       model,
       reasoning_effort: "none", // answer right away: a small model on a laptop thinks for a minute
-      messages: [{ role: "system", content: prompt }, ...messages.filter((m) => !m.overboard).map(({ role, name, content }) => ({ role, content: name ? `${name}: ${content}` : content }))],
+      messages: [{ role: "system", content: prompt }, ...messages.filter((m) => !m.overboard).map((m) =>
+        captainOf(m) === captain ? { role: "assistant", content: m.content } : { role: "user", content: `${said(m)}: ${m.content}` })],
     }),
   });
   if (!response.ok) throw new Error(`The model answered with status ${response.status}: ${await response.text()}`);
@@ -114,11 +128,12 @@ export function GET(request: Request) {
 }
 
 // Gets {"id": 2 or null, "message": "...", "model": "..."} and answers with the saved chat, written by the chosen model.
-// Or {"id": 2, "rum": true}: gives Adam his rum in that chat.
+// Or {"id": 2, "rum": true}: gives Adam his rum in that chat. Or {"id": 2, "vote": "adam" or "sunny"}: picks a side.
 // The name in the chat is always the GitHub name: nobody can write as somebody else.
 export function POST(request: Request) {
   return handle(request, async (user) => {
-    const { id, message, rum, model } = await request.json();
+    const { id, message, rum, model, vote } = await request.json();
+    if (vote) return pickSide(id, vote, user);
     const available = await listModels();
     const chosen = available.includes(model) ? model : available[0]; // only a model from the list
     let before: Message[] = [];
@@ -136,15 +151,37 @@ export function POST(request: Request) {
       answer = { role: "assistant", content: OVERBOARD[Math.floor(Math.random() * OVERBOARD.length)], mood: 4, overboard: true };
     } else {
       const mood = rum ? Math.max(1, moodOf(before) - 1) : moodOf(before);
-      const said = readMood(await askModel([...before, question], mood, chosen), mood);
+      const said = readMood(await askModel([...before, question], "adam", chosen, `\n\nYour mood right now: ${mood} of 5, ${MOODS[mood]}.`), mood);
       answer = { role: "assistant", content: said.content, mood: rum ? mood : said.mood }; // the rum decides, not his rating
     }
-    const added = JSON.stringify([question, answer]);
+    const added = [question, answer];
+    if (!answer.overboard) {                                 // Sunny has his say. He fails? Then Adam had the last word
+      try {
+        const cheer = readMood(await askModel([...before, question, answer], "sunny", chosen), 0).content; // cut off a mood tag he copied
+        if (cheer) added.push({ role: "assistant", captain: "sunny", content: cheer });
+      } catch (error) {
+        console.log(`Captain Sunny stayed quiet: ${(error as Error).message}`);
+      }
+    }
     const [chat] = id
-      ? await db("UPDATE chats SET messages = messages || $2::jsonb WHERE id = $1 AND owner = $3 RETURNING *", [id, added, user])
-      : await db("INSERT INTO chats (title, messages, owner) VALUES ($1, $2, $3) RETURNING *", [message.slice(0, 60), added, user]);
+      ? await db("UPDATE chats SET messages = messages || $2::jsonb WHERE id = $1 AND owner = $3 RETURNING *", [id, JSON.stringify(added), user])
+      : await db("INSERT INTO chats (title, messages, owner) VALUES ($1, $2, $3) RETURNING *", [message.slice(0, 60), JSON.stringify(added), user]);
     return chat;
   });
+}
+
+// Who is right? Only about the newest answer, and only once. The vote goes on Sunny's answer, with Adam's new mood.
+async function pickSide(id: number, vote: Captain, user: string) {
+  if (vote !== "adam" && vote !== "sunny") throw new Error("Pick Adam or Sunny");
+  const [mine] = await db("SELECT messages FROM chats WHERE id = $1 AND owner = $2", [id, user]);
+  if (!mine) throw new Error("This chat does not exist, or it is not yours");
+  const messages: Message[] = mine.messages;
+  const last = messages.at(-1);
+  if (!last || last.captain !== "sunny" || last.vote) throw new Error("There is nothing to pick a side on right now");
+  const mood = moodOf(messages);
+  messages[messages.length - 1] = { ...last, vote, mood: vote === "sunny" ? Math.min(5, mood + 1) : Math.max(1, mood - 1) };
+  const [chat] = await db("UPDATE chats SET messages = $2::jsonb WHERE id = $1 AND owner = $3 RETURNING *", [id, JSON.stringify(messages), user]);
+  return chat;
 }
 
 // Gets {"id": 2} and deletes that chat, but only if it is yours.
