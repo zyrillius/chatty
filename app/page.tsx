@@ -80,7 +80,8 @@ export default function Page() {
   }, []);
   useEffect(() => {                                          // a chat in the address that is not yours (a shared link, a deleted
     if (!data || !chatId || data.chats.some((c) => c.id === chatId)) return; // chat): open a new chat instead of a dead end
-    location.hash = "";
+    history.replaceState(null, "", location.pathname + location.search); // replace it, so Back does not lead to it again
+    setChatId(null);
     setError("That chat is not yours, or it is gone. Here is a new one.");
   }, [data, chatId]);
 
