@@ -55,6 +55,7 @@ export default function Page() {
   const [model, setModel] = useState("");                    // the model chosen in the drop-down
   const [draft, setDraft] = useState("");
   const [waiting, setWaiting] = useState("");                // the question that the model is answering
+  const [sunnyTyping, setSunnyTyping] = useState(false);     // Adam has answered, and Sunny is writing his reply
   const [error, setError] = useState("");
   const [toDelete, setToDelete] = useState<Chat | null>(null); // the chat waiting for "yes, really delete"
   const [sinking, setSinking] = useState<number | null>(null); // the message that Adam just threw overboard
@@ -79,7 +80,8 @@ export default function Page() {
   }, []);
 
   const saved = data?.chats.find((c) => c.id === chatId)?.messages ?? [];
-  useEffect(() => { end.current?.scrollIntoView(); }, [saved.length, chatId, waiting]);
+  useEffect(() => { end.current?.scrollIntoView(); }, [saved.length, chatId, waiting, sunnyTyping]);
+  const busy = !!waiting || sunnyTyping;                     // one thing at a time: Adam, then Sunny, then you
 
   async function api(method: string, body?: object) {
     const response = await fetch("/api/chat", { method, body: JSON.stringify(body) });
@@ -124,7 +126,7 @@ export default function Page() {
   }
 
   async function ask(message: string) {
-    if (!message || waiting) return;
+    if (!message || busy) return;
     setError("");
     setDraft("");
     setWaiting(message);
@@ -136,28 +138,45 @@ export default function Page() {
       }
       await load();
       location.hash = String(chat.id);
+      setWaiting("");
+      await sunnyReplies(chat);
     } catch (e) {
       setDraft(message);
       setError((e as Error).message);
+      setWaiting("");
     }
-    setWaiting("");
+  }
+
+  async function sunnyReplies(chat: Chat) {                  // Adam has had his say: now Sunny. Not after a message went overboard
+    const last = chat.messages.at(-1);
+    if (!last || last.role !== "assistant" || last.captain || last.overboard) return;
+    setSunnyTyping(true);
+    try {
+      await api("POST", { id: chat.id, sunny: true, model });
+      await load();
+    } catch {
+      // Sunny is quiet this time: Adam has the last word, and that is fine
+    }
+    setSunnyTyping(false);
   }
 
   async function giveRum() {                                 // once per chat: Adam drinks, and his mood drops by one step
-    if (waiting) return;
+    if (busy) return;
     setError("");
     setWaiting(RUM);
     try {
-      await api("POST", { id: chatId, rum: true, model });
+      const chat: Chat = await api("POST", { id: chatId, rum: true, model });
       await load();
+      setWaiting("");
+      await sunnyReplies(chat);
     } catch (e) {
       setError((e as Error).message);
+      setWaiting("");
     }
-    setWaiting("");
   }
 
   async function pickSide(vote: string) {                    // who is right? Sunny: Adam gets grumpier. Adam: he calms down
-    if (waiting) return;
+    if (busy) return;
     setError("");
     try {
       await api("POST", { id: chatId, vote });
@@ -181,19 +200,19 @@ export default function Page() {
 
   const messages = waiting ? [...saved, { role: "user", name: data.user, content: waiting, rum: waiting === RUM }] : saved;
   const hadRum = saved.some((m) => m.rum);
-  const canPick = !waiting && saved.at(-1)?.captain === "sunny" && !saved.at(-1)?.vote;
+  const canPick = !busy && saved.at(-1)?.captain === "sunny" && !saved.at(-1)?.vote;
   const mood = saved.findLast((m) => m.mood)?.mood ?? 2;
 
   return (
     <div className="app">
       <aside>
         <div className="brand"><Logo size={30} /> {NAME}</div>
-        <button className="new" disabled={!!waiting} onClick={() => { location.hash = ""; }}><span>+</span> New chat</button>
+        <button className="new" disabled={busy} onClick={() => { location.hash = ""; }}><span>+</span> New chat</button>
         <nav>
           {data.chats.map((c) => (
             <div key={c.id} className="item">
-              <button className={c.id === chatId ? "active" : ""} disabled={!!waiting} onClick={() => { location.hash = String(c.id); }}>{c.title}</button>
-              <button className="delete" disabled={!!waiting} aria-label={`Delete ${c.title}`} title="Delete" onClick={() => setToDelete(c)}>🗑</button>
+              <button className={c.id === chatId ? "active" : ""} disabled={busy} onClick={() => { location.hash = String(c.id); }}>{c.title}</button>
+              <button className="delete" disabled={busy} aria-label={`Delete ${c.title}`} title="Delete" onClick={() => setToDelete(c)}>🗑</button>
             </div>
           ))}
         </nav>
@@ -203,7 +222,7 @@ export default function Page() {
         {messages.length > 0 && (
           <div className="weather">
             <Barometer mood={mood} />
-            <button className="rum-button" disabled={!!waiting || hadRum || !chatId} onClick={giveRum}
+            <button className="rum-button" disabled={busy || hadRum || !chatId} onClick={giveRum}
               title={hadRum ? `${NAME} already had his rum in this chat` : `Give ${NAME} a rum: his mood drops one step. Once per chat`}>
               🥃 {hadRum ? "Rum's gone" : "Give rum"}
             </button>
@@ -231,6 +250,7 @@ export default function Page() {
             </div>
           )}
           {waiting && <div className="message assistant"><div className="face"><Face src={adamFace(mood)} /></div><div className="text"><small>{NAME}</small><div className="sea"><span className="boat">⛵</span></div></div></div>}
+          {sunnyTyping && <div className="message assistant sunny"><div className="face"><Face src={mood >= 4 ? "/sunny-nervous.svg" : "/sunny.svg"} /></div><div className="text"><small>{SUNNY}</small><div className="typing" aria-label={`${SUNNY} is typing`}><i /><i /><i /></div></div></div>}
           <div ref={end} />
         </div>
         {error && <p className="error">{error}</p>}
@@ -239,7 +259,7 @@ export default function Page() {
           <select value={model} onChange={(e) => setModel(e.target.value)} aria-label="Model">
             {data.models.map((m) => <option key={m}>{m}</option>)}
           </select>
-          <button disabled={!draft.trim() || !!waiting} aria-label="Send">↑</button>
+          <button disabled={!draft.trim() || busy} aria-label="Send">↑</button>
         </form>
         {messages.length === 0 && (
           <div className="starters">
