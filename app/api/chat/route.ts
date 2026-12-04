@@ -22,7 +22,9 @@ function readMood(text: string, before: number) {
   const ratings = [...text.matchAll(tag)].map((match) => Number(match[1]));
   const content = text.replace(tag, "").trim();
   const rating = ratings.at(-1);
-  return { content, mood: rating ? Math.round((before + rating) / 2) : before };
+  if (!rating) return { content, mood: before };
+  const halfWay = (before + rating) / 2; // round towards the rating, so every mood from 1 to 5 can be reached
+  return { content, mood: rating < before ? Math.floor(halfWay) : Math.ceil(halfWay) };
 }
 
 // One table: a row is one chat with all its messages, and the GitHub name of its owner.
