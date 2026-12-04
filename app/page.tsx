@@ -78,6 +78,11 @@ export default function Page() {
     window.addEventListener("hashchange", read);
     return () => window.removeEventListener("hashchange", read);
   }, []);
+  useEffect(() => {                                          // a chat in the address that is not yours (a shared link, a deleted
+    if (!data || !chatId || data.chats.some((c) => c.id === chatId)) return; // chat): open a new chat instead of a dead end
+    location.hash = "";
+    setError("That chat is not yours, or it is gone. Here is a new one.");
+  }, [data, chatId]);
 
   const saved = data?.chats.find((c) => c.id === chatId)?.messages ?? [];
   useEffect(() => { end.current?.scrollIntoView(); }, [saved.length, chatId, waiting, sunnyTyping]);
