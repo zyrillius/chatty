@@ -22,6 +22,8 @@ const STARTERS = [
   "Is it dangerous to sail when it's sunny?",
   "Do I need a driving licence for a pedalo?",
 ];
+type Score = { name: string; angry: number; overboard: number; calm: number };
+type Board = { angriest: Score[]; calmest: Score[] };
 type Data = { version: string; user: string; models: string[]; chats: Chat[] }; // the first model is the standard one
 
 const Logo = ({ size }: { size: number }) => <img src="/icon.svg" width={size} height={size} alt="" />;
@@ -58,6 +60,7 @@ export default function Page() {
   const [sunnyTyping, setSunnyTyping] = useState(false);     // Adam has answered, and Sunny is writing his reply
   const [error, setError] = useState("");
   const [toDelete, setToDelete] = useState<Chat | null>(null); // the chat waiting for "yes, really delete"
+  const [board, setBoard] = useState<Board | "loading" | null>(null); // the leaderboard, when it is open
   const [sinking, setSinking] = useState<number | null>(null); // the message that Adam just threw overboard
   const [starters, setStarters] = useState<string[]>([]);    // picked after the page is there, so the server and the page agree
   const end = useRef<HTMLDivElement>(null);
@@ -94,6 +97,18 @@ export default function Page() {
     if (response.status === 401) { setData(null); throw new Error(""); } // not signed in (any more): back to the door
     if (!response.ok) throw new Error(await response.text());
     return response.json();
+  }
+
+  async function openBoard() {                               // who made Adam angriest this week, and who calmed him down
+    setBoard("loading");
+    try {
+      const response = await fetch("/api/chat?leaderboard");
+      if (!response.ok) throw new Error(await response.text());
+      setBoard(await response.json());
+    } catch (e) {
+      setBoard(null);
+      setError((e as Error).message);
+    }
   }
 
   async function leave() {
@@ -222,7 +237,7 @@ export default function Page() {
             </div>
           ))}
         </nav>
-        <footer>{data.user} · <button onClick={leave}>Log out</button><br />Version {data.version}</footer>
+        <footer><button className="trophy" onClick={openBoard}>🏆 Leaderboard</button><br />{data.user} · <button onClick={leave}>Log out</button><br />Version {data.version}</footer>
       </aside>
       <main className={`${messages.length ? "" : "start"} mood-${mood}`}>
         {messages.length > 0 && (
@@ -273,6 +288,33 @@ export default function Page() {
           </div>
         )}
       </main>
+      {board && (
+        <div className="backdrop" onClick={() => setBoard(null)}>
+          <div className="dialog board" role="dialog" aria-modal="true" aria-label="Leaderboard" onClick={(e) => e.stopPropagation()}>
+            <h2>🏆 This week on board</h2>
+            <p>&ldquo;Don&apos;t be proud of it.&rdquo; &mdash; {NAME}</p>
+            {board === "loading" ? <p>Counting the damage&hellip;</p> : (
+              <div className="boards">
+                <section>
+                  <h3><img src="/adam-storm.svg" width={28} height={28} alt="" /> Made Adam angriest</h3>
+                  {board.angriest.length ? <ol>{board.angriest.map((s) => (
+                    <li key={s.name} className={s.name === data.user ? "me" : ""}><span>{s.name}</span>
+                      <b>{s.angry} ⛈</b>{s.overboard > 0 && <small>{s.overboard} 🌊</small>}</li>
+                  ))}</ol> : <p className="empty">Nobody has annoyed him this week. Yet.</p>}
+                </section>
+                <section>
+                  <h3><img src="/adam-fair.svg" width={28} height={28} alt="" /> Calmed him down</h3>
+                  {board.calmest.length ? <ol>{board.calmest.map((s) => (
+                    <li key={s.name} className={s.name === data.user ? "me" : ""}><span>{s.name}</span><b>{s.calm} ☀️</b></li>
+                  ))}</ol> : <p className="empty">Nobody has managed it. Rum might help.</p>}
+                </section>
+              </div>
+            )}
+            <small className="legend">⛈ mood steps up · 🌊 thrown overboard · ☀️ mood steps down · last 7 days</small>
+            <div className="actions"><button onClick={() => setBoard(null)} autoFocus>Close</button></div>
+          </div>
+        </div>
+      )}
       {toDelete && (
         <div className="backdrop" onClick={() => setToDelete(null)}>
           <div className="dialog" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>

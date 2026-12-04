@@ -6,7 +6,8 @@ import pkg from "@/package.json";
 import { setting, signedInUser } from "@/lib/auth";
 
 // mood: Adam's mood after this message, 1 to 5. captain: who wrote an answer, Adam if it is missing.
-type Message = { role: string; content: string; name?: string; mood?: number; rum?: boolean; overboard?: boolean; captain?: Captain; vote?: Captain };
+// at: when it was written, for the leaderboard. Messages from before version 2.14.0 have none.
+type Message = { role: string; content: string; name?: string; mood?: number; rum?: boolean; overboard?: boolean; captain?: Captain; vote?: Captain; at?: string };
 type Captain = "adam" | "sunny";
 
 // The rival captain: after each of Adam's answers, Captain Sunny answers too, far too cheerful, with his own prompt.
@@ -124,7 +125,9 @@ async function handle(request: Request, work: (user: string) => Promise<object>)
   return response;
 }
 
+// GET /api/chat?leaderboard: the leaderboard of the last 7 days. Otherwise your chats.
 export function GET(request: Request) {
+  if (new URL(request.url).searchParams.has("leaderboard")) return handle(request, leaderboard);
   return handle(request, async (user) => ({
     version: pkg.version,
     user,
@@ -153,15 +156,16 @@ export function POST(request: Request) {
     }
     if (rum && !before.length) throw new Error("Adam drinks with people he knows. Ask him something first");
     if (rum && before.some((m) => m.rum)) throw new Error("Adam already had his rum in this chat");
-    const question: Message = rum ? { role: "user", name: user, content: RUM, rum: true } : { role: "user", name: user, content: message };
+    const at = new Date().toISOString();
+    const question: Message = rum ? { role: "user", name: user, content: RUM, rum: true, at } : { role: "user", name: user, content: message, at };
     let answer: Message;
     if (!rum && moodOf(before) === 5) {
       question.overboard = true;
-      answer = { role: "assistant", content: OVERBOARD[Math.floor(Math.random() * OVERBOARD.length)], mood: 4, overboard: true };
+      answer = { role: "assistant", content: OVERBOARD[Math.floor(Math.random() * OVERBOARD.length)], mood: 4, overboard: true, at };
     } else {
       const mood = rum ? Math.max(1, moodOf(before) - 1) : moodOf(before);
       const said = readMood(await askModel([...before, question], "adam", chosen, `\n\nYour mood right now (only for you, never write it): ${mood} of 5, ${MOODS[mood]}.`), mood);
-      answer = { role: "assistant", content: said.content || "Hmpf. Ask me something better.", mood: rum ? mood : said.mood }; // the rum decides, not his rating
+      answer = { role: "assistant", content: said.content || "Hmpf. Ask me something better.", mood: rum ? mood : said.mood, at }; // the rum decides, not his rating
     }
     const added = [question, answer];
     const [chat] = id
@@ -180,7 +184,7 @@ async function sunnySpeaks(id: number, model: string, user: string) {
   if (!last || captainOf(last) !== "adam" || last.overboard) throw new Error("Captain Sunny has nothing to say right now");
   const cheer = readMood(await askModel(messages, "sunny", model), 0).content; // cut off a mood tag he copied from Adam
   if (!cheer) throw new Error("Captain Sunny is lost for words");
-  const added = JSON.stringify([{ role: "assistant", captain: "sunny", content: cheer }]);
+  const added = JSON.stringify([{ role: "assistant", captain: "sunny", content: cheer, at: new Date().toISOString() }]);
   const [chat] = await db("UPDATE chats SET messages = messages || $2::jsonb WHERE id = $1 AND owner = $3 RETURNING *", [id, added, user]);
   return chat;
 }
@@ -194,7 +198,7 @@ async function pickSide(id: number, vote: Captain, user: string) {
   const last = messages.at(-1);
   if (!last || last.captain !== "sunny" || last.vote) throw new Error("There is nothing to pick a side on right now");
   const mood = moodOf(messages);
-  messages[messages.length - 1] = { ...last, vote, mood: vote === "sunny" ? Math.min(5, mood + 1) : Math.max(1, mood - 1) };
+  messages[messages.length - 1] = { ...last, vote, mood: vote === "sunny" ? Math.min(5, mood + 1) : Math.max(1, mood - 1), at: new Date().toISOString() };
   const [chat] = await db("UPDATE chats SET messages = $2::jsonb WHERE id = $1 AND owner = $3 RETURNING *", [id, JSON.stringify(messages), user]);
   return chat;
 }
@@ -207,4 +211,35 @@ export function DELETE(request: Request) {
     if (!deleted.length) throw new Error("This chat does not exist, or it is not yours");
     return { id };
   });
+}
+
+// The leaderboard of the last 7 days, over everybody's chats: who made Adam angriest, and who calmed him down most.
+// It walks through each chat and looks at every change of Adam's mood: up is "angry", down is "calm". Silly questions
+// and siding with Sunny push him up; good questions, rum and siding with Adam bring him down. A message thrown
+// overboard counts as angry: that Adam calms down after throwing it is not your merit. Only names and numbers leave
+// here, never what anybody wrote.
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+type Score = { name: string; angry: number; overboard: number; calm: number };
+async function leaderboard() {
+  const since = Date.now() - WEEK;
+  const scores = new Map<string, Score>();
+  for (const { owner, messages } of await db("SELECT owner, messages FROM chats WHERE owner IS NOT NULL")) {
+    const score = scores.get(owner) ?? { name: owner, angry: 0, overboard: 0, calm: 0 };
+    let mood = START_MOOD;
+    for (const m of messages as Message[]) {
+      if (!m.mood) continue;
+      const change = m.mood - mood;
+      mood = m.mood;
+      if (!m.at || Date.parse(m.at) < since) continue;      // too old, or from before there were times
+      if (m.overboard) score.overboard++;
+      else if (change > 0) score.angry += change;
+      else score.calm -= change;
+    }
+    scores.set(owner, score);
+  }
+  const all = [...scores.values()];
+  return {
+    angriest: all.filter((s) => s.angry || s.overboard).sort((a, b) => b.angry - a.angry || b.overboard - a.overboard).slice(0, 5),
+    calmest: all.filter((s) => s.calm).sort((a, b) => b.calm - a.calm).slice(0, 5),
+  };
 }
