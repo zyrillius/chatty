@@ -1,7 +1,7 @@
 // The whole frontend: the door with "Sign in with GitHub", the list of your chats, and the chat itself.
 "use client";
 
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, ReactNode, useEffect, useRef, useState } from "react";
 
 const NAME = "Grumpy Adam"; // the bot's name
 const SUNNY = "Captain Sunny"; // his far too cheerful rival, who answers after him
@@ -42,6 +42,40 @@ function faceOf(messages: Message[], i: number) {
 const adamFace = (mood: number) => ["", "/adam-fair.svg", "/icon.svg", "/icon.svg", "/adam-gale.svg", "/adam-storm.svg"][mood];
 const Face = ({ src }: { src: string }) => <img src={src} width={36} height={36} alt="" />;
 
+// A window over the page: the leaderboard, or "delete this chat?". Escape or a click outside closes it. Tab stays
+// inside, and when it closes, the focus goes back to the button that opened it.
+function Modal({ label, className = "", onClose, children }: { label: string; className?: string; onClose: () => void; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+  const [opener] = useState(() => document.activeElement as HTMLElement | null); // noted before the window takes the focus
+  useEffect(() => {
+    function keys(event: KeyboardEvent) {
+      if (event.key === "Escape") return close.current();
+      if (event.key !== "Tab" || !box.current) return;
+      const items = [...box.current.querySelectorAll<HTMLElement>("button, a[href], input, select, textarea")];
+      if (!items.length) return;
+      const first = items[0], last = items[items.length - 1], now = document.activeElement;
+      if (!box.current.contains(now) || (event.shiftKey ? now === first : now === last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    }
+    document.addEventListener("keydown", keys);
+    return () => {
+      document.removeEventListener("keydown", keys);
+      setTimeout(() => { if (!box.current?.isConnected) opener?.focus(); }); // only when the window is really gone
+    };
+  }, [opener]);
+  return (
+    <div className="backdrop" onClick={() => close.current()}>
+      <div ref={box} className={`dialog ${className}`} role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 // Adam's mood, from 1 to 5. The server keeps it on each of his answers. A new chat starts at 2.
 const MOODS = ["", "☀️ Fair winds", "🌤 Light breeze", "⛅ Choppy", "🌧 Gale", "⛈ Storm"];
 const Barometer = ({ mood }: { mood: number }) => (
@@ -61,6 +95,7 @@ export default function Page() {
   const [error, setError] = useState("");
   const [toDelete, setToDelete] = useState<Chat | null>(null); // the chat waiting for "yes, really delete"
   const [board, setBoard] = useState<Board | "loading" | null>(null); // the leaderboard, when it is open
+  const boardRequest = useRef(0);                            // which opening of the leaderboard the numbers are for
   const [sinking, setSinking] = useState<number | null>(null); // the message that Adam just threw overboard
   const [starters, setStarters] = useState<string[]>([]);    // picked after the page is there, so the server and the page agree
   const end = useRef<HTMLDivElement>(null);
@@ -100,15 +135,23 @@ export default function Page() {
   }
 
   async function openBoard() {                               // who made Adam angriest this week, and who calmed him down
+    const mine = ++boardRequest.current;
     setBoard("loading");
     try {
       const response = await fetch("/api/chat?leaderboard");
       if (!response.ok) throw new Error(await response.text());
-      setBoard(await response.json());
+      const numbers = await response.json();
+      if (mine === boardRequest.current) setBoard(numbers);  // closed in the meantime? Then it stays closed
     } catch (e) {
+      if (mine !== boardRequest.current) return;
       setBoard(null);
       setError((e as Error).message);
     }
+  }
+
+  function closeBoard() {
+    boardRequest.current++;
+    setBoard(null);
   }
 
   async function leave() {
@@ -289,8 +332,7 @@ export default function Page() {
         )}
       </main>
       {board && (
-        <div className="backdrop" onClick={() => setBoard(null)}>
-          <div className="dialog board" role="dialog" aria-modal="true" aria-label="Leaderboard" onClick={(e) => e.stopPropagation()}>
+        <Modal label="Leaderboard" className="board" onClose={closeBoard}>
             <h2>🏆 This week on board</h2>
             <p>&ldquo;Don&apos;t be proud of it.&rdquo; &mdash; {NAME}</p>
             {board === "loading" ? <p>Counting the damage&hellip;</p> : (
@@ -311,21 +353,18 @@ export default function Page() {
               </div>
             )}
             <small className="legend">⛈ mood steps up · 🌊 thrown overboard · ☀️ mood steps down · last 7 days</small>
-            <div className="actions"><button onClick={() => setBoard(null)} autoFocus>Close</button></div>
-          </div>
-        </div>
+            <div className="actions"><button onClick={closeBoard} autoFocus>Close</button></div>
+        </Modal>
       )}
       {toDelete && (
-        <div className="backdrop" onClick={() => setToDelete(null)}>
-          <div className="dialog" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+        <Modal label="Delete this conversation?" onClose={() => setToDelete(null)}>
             <h2>Delete this conversation?</h2>
             <p>&ldquo;{toDelete.title}&rdquo; will be gone for good.</p>
             <div className="actions">
               <button onClick={() => setToDelete(null)} autoFocus>Cancel</button>
               <button className="danger" onClick={remove}>Yes, delete</button>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

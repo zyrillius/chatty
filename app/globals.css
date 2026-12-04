@@ -61,7 +61,10 @@ nav .item .delete { flex: none; padding: 6px 8px; font-size: 14px; opacity: 0; }
 nav .item:hover .delete, nav .item .delete:focus-visible { opacity: 0.7; }
 nav .item .delete:hover { opacity: 1; background: #fde8e8; }
 .backdrop { position: fixed; inset: 0; background: rgba(12, 45, 72, 0.4); display: grid; place-items: center; z-index: 10; }
-.dialog { background: #fff; border-radius: var(--radius); padding: 24px; width: min(360px, 90vw); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2); }
+.dialog {
+  background: #fff; border-radius: var(--radius); padding: 24px; width: min(360px, 90vw); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+  max-height: 90vh; max-height: 90dvh; overflow-y: auto;    /* on a short screen it scrolls, instead of being cut off */
+}
 .dialog h2 { font-size: 18px; margin-bottom: 8px; }
 .dialog p { color: var(--muted); margin-bottom: 20px; overflow-wrap: anywhere; }
 .dialog .actions { display: flex; justify-content: flex-end; gap: 8px; }
