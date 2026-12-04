@@ -5,7 +5,10 @@ import { Pool } from "pg";
 import pkg from "@/package.json";
 import { setting, signedInUser } from "@/lib/auth";
 
-type Message = { role: string; content: string; name?: string; mood?: number }; // mood: only on Adam's answers, 1 to 5
+type Message = { role: string; content: string; name?: string; mood?: number; rum?: boolean }; // mood: only on Adam's answers, 1 to 5
+
+// Bribe the captain: once per chat you can give Adam a rum. He drinks it, and his mood drops by one step.
+const RUM = "🥃 gives Adam a glass of rum";
 
 // Adam's mood, from 1 (fair winds) to 5 (storm). The last answer has the chat's mood. A new chat starts at 2.
 const START_MOOD = 2;
@@ -75,19 +78,23 @@ export function GET(request: Request) {
 }
 
 // Gets {"id": 2 or null, "message": "...", "model": "..."} and answers with the saved chat. The model is not used yet.
+// Or {"id": 2, "rum": true}: gives Adam his rum in that chat.
 // The name in the chat is always the GitHub name: nobody can write as somebody else.
 export function POST(request: Request) {
   return handle(request, async (user) => {
-    const { id, message } = await request.json();
+    const { id, message, rum } = await request.json();
     let before: Message[] = [];
     if (id) {
       const [mine] = await db("SELECT messages FROM chats WHERE id = $1 AND owner = $2", [id, user]);
       if (!mine) throw new Error("This chat does not exist, or it is not yours");
       before = mine.messages;
     }
-    const question = { role: "user", name: user, content: message };
-    const mood = moodOf(before);
-    const answer = { role: "assistant", ...readMood(await askModel([...before, question], mood), mood) };
+    if (rum && !before.length) throw new Error("Adam drinks with people he knows. Ask him something first");
+    if (rum && before.some((m) => m.rum)) throw new Error("Adam already had his rum in this chat");
+    const question: Message = rum ? { role: "user", name: user, content: RUM, rum: true } : { role: "user", name: user, content: message };
+    const mood = rum ? Math.max(1, moodOf(before) - 1) : moodOf(before);
+    const said = readMood(await askModel([...before, question], mood), mood);
+    const answer = { role: "assistant", content: said.content, mood: rum ? mood : said.mood }; // the rum decides, not his rating
     const added = JSON.stringify([question, answer]);
     const [chat] = id
       ? await db("UPDATE chats SET messages = messages || $2::jsonb WHERE id = $1 AND owner = $3 RETURNING *", [id, added, user])

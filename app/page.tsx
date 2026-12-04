@@ -5,7 +5,8 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 
 const NAME = "Grumpy Adam"; // the bot's name
 
-type Chat = { id: number; title: string; messages: { role: string; content: string; name?: string; mood?: number }[] };
+type Chat = { id: number; title: string; messages: { role: string; content: string; name?: string; mood?: number; rum?: boolean }[] };
+const RUM = "🥃 gives Adam a glass of rum"; // the server writes the same words into the chat
 type Data = { version: string; user: string; models: string[]; chats: Chat[] }; // the first model is the standard one
 
 const Logo = ({ size }: { size: number }) => <img src="/icon.svg" width={size} height={size} alt="" />;
@@ -102,6 +103,19 @@ export default function Page() {
     setWaiting("");
   }
 
+  async function giveRum() {                                 // once per chat: Adam drinks, and his mood drops by one step
+    if (waiting) return;
+    setError("");
+    setWaiting(RUM);
+    try {
+      await api("POST", { id: chatId, rum: true });
+      await load();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    setWaiting("");
+  }
+
   if (!data) {
     return (
       <div className="gate">
@@ -114,7 +128,8 @@ export default function Page() {
     );
   }
 
-  const messages = waiting ? [...saved, { role: "user", name: data.user, content: waiting }] : saved;
+  const messages = waiting ? [...saved, { role: "user", name: data.user, content: waiting, rum: waiting === RUM }] : saved;
+  const hadRum = saved.some((m) => m.rum);
   const mood = saved.findLast((m) => m.mood)?.mood ?? 2;
 
   return (
@@ -133,11 +148,19 @@ export default function Page() {
         <footer>{data.user} · <button onClick={leave}>Log out</button><br />Version {data.version}</footer>
       </aside>
       <main className={`${messages.length ? "" : "start"} mood-${mood}`}>
-        {messages.length > 0 && <Barometer mood={mood} />}
+        {messages.length > 0 && (
+          <div className="weather">
+            <Barometer mood={mood} />
+            <button className="rum" disabled={!!waiting || hadRum || !chatId} onClick={giveRum}
+              title={hadRum ? `${NAME} already had his rum in this chat` : `Give ${NAME} a rum: his mood drops one step. Once per chat`}>
+              🥃 {hadRum ? "Rum's gone" : "Give rum"}
+            </button>
+          </div>
+        )}
         <div className="messages">
           {messages.length === 0 && <div className="hello"><Logo size={64} /><h1>What can I help you with?</h1></div>}
           {messages.map((m, i) => (
-            <div key={i} className={`message ${m.role}`}>
+            <div key={i} className={`message ${m.role}${m.rum ? " rum" : ""}`}>
               {m.role === "assistant" && <div className="face">{i === messages.length - 1 && <Logo size={28} />}</div>}
               <div className="text"><small>{m.role === "assistant" ? NAME : m.name}</small>{m.content}</div>
             </div>
