@@ -18,7 +18,7 @@ function moodOf(messages: Message[]) {
 // half way towards it, so it builds up over several silly questions. No tag, or a wrong one? The mood stays.
 // Small models write it sloppily, like "**mood:** 3]", so the tag only has to start a line or follow a "[".
 function readMood(text: string, before: number) {
-  const tag = /(?:^|\[)[\s*_]*mood[\s*_]*[:=]?[\s*_]*([1-5])[\s*_]*\]?/gim;
+  const tag = /(?:^|\[)[\s*_]*mood[\s*_]*[:=]?[\s*_]*([1-5])(?!\d)[\s*_]*\]?/gim;
   const ratings = [...text.matchAll(tag)].map((match) => Number(match[1]));
   const content = text.replace(tag, "").trim();
   const rating = ratings.at(-1);
