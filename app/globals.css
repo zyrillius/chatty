@@ -1,22 +1,27 @@
-/* One stylesheet for the whole app. Calm and friendly: white, soft greys, round shapes, and black only for the main buttons. */
+/* One stylesheet for the whole app. Calm and clean, like a tidy harbour: pale sand, navy ink, soft blue for your messages,
+   brass for the main buttons, and the captain's name in old ship lettering. */
 :root {
   --ink: #0c2d48;
   --muted: #5b7083;
-  --line: #d9e6f2;
-  --soft: #e8f2fb;
-  --side: #f4f8fc;
+  --line: #e3dccd;
+  --soft: #e6eff7;
+  --side: #f3eee3;
+  --sand: #fbf8f2;
+  --brass: #8f6414;
+  --brass-dark: #74500f;
+  --slab: Rockwell, "Rockwell Nova", "Roboto Slab", "Zilla Slab", Georgia, serif;
   --radius: 18px;
 }
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; }
 body {
   font: 15px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  color: var(--ink); background: #fff; -webkit-font-smoothing: antialiased;
+  color: var(--ink); background: var(--sand); -webkit-font-smoothing: antialiased;
 }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; }
 button:disabled { cursor: default; }
-h1 { font-weight: 600; letter-spacing: -0.02em; }
+h1, h2, .brand { font-family: var(--slab); font-weight: 700; letter-spacing: 0; }
 
 /* the door: sign in with GitHub */
 .gate {
@@ -29,7 +34,7 @@ h1 { font-weight: 600; letter-spacing: -0.02em; }
 .gate input { width: 100%; padding: 12px 18px; border: 1px solid var(--line); border-radius: 999px; outline: none; }
 .gate input:focus { border-color: #c7c7cc; }
 .primary {
-  width: 100%; padding: 12px; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 500;
+  width: 100%; padding: 12px; border-radius: 999px; background: var(--brass); color: #fff; font-weight: 500;
   transition: transform 0.1s;
 }
 .primary:active { transform: scale(0.98); }
@@ -43,7 +48,7 @@ aside {
 .brand { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 600; padding: 2px 8px 14px; }
 .new {
   display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 999px;
-  background: var(--ink); color: #fff; font-weight: 500; margin-bottom: 12px; transition: transform 0.1s, opacity 0.15s;
+  background: var(--brass); color: #fff; font-weight: 500; margin-bottom: 12px; transition: transform 0.1s, opacity 0.15s;
 }
 .new span { font-size: 20px; line-height: 1; }
 .new:hover { opacity: 0.85; }
@@ -53,8 +58,8 @@ nav button {
   text-align: left; padding: 9px 14px; border-radius: 10px; color: #3a3a3c;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background 0.15s;
 }
-nav button:hover { background: #efeff1; }
-nav button.active { background: #e9e9ec; color: var(--ink); font-weight: 500; }
+nav button:hover { background: #ece5d6; }
+nav button.active { background: #e8e0cf; color: var(--ink); font-weight: 500; }
 nav .item { display: flex; align-items: center; gap: 2px; }
 nav .item > button:first-child { flex: 1; min-width: 0; }
 nav .item .delete { flex: none; padding: 6px 8px; font-size: 14px; opacity: 0; }
@@ -118,7 +123,7 @@ main.start .messages { flex: none; overflow: visible; padding-bottom: 28px; }
 }
 .ask select:hover { background: var(--soft); }
 .ask button {
-  width: 38px; height: 38px; border-radius: 50%; background: var(--ink); color: #fff;
+  width: 38px; height: 38px; border-radius: 50%; background: var(--brass); color: #fff;
   font-size: 20px; line-height: 1; transition: opacity 0.15s, transform 0.1s;
 }
 .ask button:disabled { opacity: 0.15; }
@@ -136,7 +141,7 @@ main.start .messages { flex: none; overflow: visible; padding-bottom: 28px; }
     display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, auto); grid-template-areas: "brand new footer" "nav nav nav";
     align-items: center; gap: 8px 10px; padding: 10px 12px; border-right: 0; border-bottom: 1px solid var(--line);
   }
-  .brand { grid-area: brand; padding: 0; font-size: 17px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brand { grid-area: brand; padding: 0; font-size: 16px; line-height: 1.1; min-width: 0; overflow: hidden; } /* "Grumpy Adam" may take two lines */
   .new { grid-area: new; margin: 0; padding: 7px 14px; font-size: 14px; }
   aside footer { grid-area: footer; min-width: 0; max-width: 34vw; padding: 0; font-size: 11px; text-align: right; overflow-wrap: anywhere; } /* a long name breaks */
   nav { grid-area: nav; flex-direction: row; overflow-x: auto; overflow-y: hidden; gap: 6px; }
@@ -240,3 +245,21 @@ aside footer .trophy:hover { text-decoration: underline; }
 .boards .empty { color: var(--muted); font-size: 13px; margin: 0; }
 .dialog .legend { display: block; color: var(--muted); font-size: 12px; margin-bottom: 16px; }
 @media (max-width: 720px) { .boards { grid-template-columns: 1fr; } }
+
+/* Waves under the message box. They follow Adam's mood: almost flat and slow in fair winds, wild in a storm */
+.waves {
+  width: 100%; max-width: 760px; height: 14px; margin: 10px auto 0; flex: none; opacity: 0.55;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='14'%3E%3Cpath d='M0 7 Q15 1 30 7 T60 7' fill='none' stroke='%231f6fa8' stroke-width='1.6'/%3E%3C/svg%3E") repeat-x left center / 60px 14px;
+  transform-origin: center; animation: drift 18s linear infinite; transform: scaleY(0.35);
+}
+main.start .waves { margin-top: 12px; }
+main.mood-2 .waves { transform: scaleY(0.6); animation-duration: 14s; }
+main.mood-3 .waves { transform: scaleY(0.85); animation-duration: 10s; }
+main.mood-4 .waves { transform: scaleY(1.2); animation-duration: 7s; opacity: 0.7; }
+main.mood-5 .waves { transform: scaleY(1.6); animation-duration: 4s; opacity: 0.85; background-size: 40px 14px; }
+@keyframes drift { to { background-position-x: 120px; } } /* 120: a whole number of both wave widths, so it loops without a jump */
+@media (prefers-reduced-motion: reduce) { .waves { animation: none; } }
+
+/* The start screen of a new chat lies on an old sea chart: faint, so it never gets in the way */
+main.start { background: url("/chart.svg") no-repeat center 42% / min(820px, 120%) auto; }
+@media (max-width: 360px) { .brand span { display: none; } }   /* the narrowest phones: Adam's face is name enough */

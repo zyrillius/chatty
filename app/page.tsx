@@ -120,7 +120,7 @@ export default function Page() {
     if (!data || !chatId || data.chats.some((c) => c.id === chatId)) return; // chat): open a new chat instead of a dead end
     history.replaceState(null, "", location.pathname + location.search); // replace it, so Back does not lead to it again
     setChatId(null);
-    setError("That chat is not yours, or it is gone. Here is a new one.");
+    setError("That's not your boat, or it sank already. Here's a new one.");
   }, [data, chatId]);
 
   const saved = data?.chats.find((c) => c.id === chatId)?.messages ?? [];
@@ -254,10 +254,10 @@ export default function Page() {
     return (
       <div className="gate">
         <Logo size={72} />
-        <h1>Hi, I&apos;m {NAME}</h1>
-        <p>Sign in with GitHub. Only invited sailors get on board.</p>
+        <h1>Ahoy. I&apos;m {NAME}.</h1>
+        <p>Show me your GitHub papers, then come aboard. And wipe your feet.</p>
         {error && <p className="error">{error}</p>}
-        <button className="primary" onClick={() => { location.href = "/api/login"; }}>Sign in with GitHub</button>
+        <button className="primary" onClick={() => { location.href = "/api/login"; }}>Come aboard with GitHub</button>
       </div>
     );
   }
@@ -270,17 +270,17 @@ export default function Page() {
   return (
     <div className="app">
       <aside>
-        <div className="brand"><Logo size={30} /> {NAME}</div>
-        <button className="new" disabled={busy} onClick={() => { location.hash = ""; }}><span>+</span> New chat</button>
+        <div className="brand"><Logo size={30} /> <span>{NAME}</span></div>
+        <button className="new" disabled={busy} onClick={() => { location.hash = ""; }}><span>+</span> New voyage</button>
         <nav>
           {data.chats.map((c) => (
             <div key={c.id} className="item">
               <button className={c.id === chatId ? "active" : ""} disabled={busy} onClick={() => { location.hash = String(c.id); }}>{c.title}</button>
-              <button className="delete" disabled={busy} aria-label={`Delete ${c.title}`} title="Delete" onClick={() => setToDelete(c)}>🗑</button>
+              <button className="delete" disabled={busy} aria-label={`Delete ${c.title}`} title="Scuttle this chat" onClick={() => setToDelete(c)}>🗑</button>
             </div>
           ))}
         </nav>
-        <footer><button className="trophy" onClick={openBoard}>🏆 Leaderboard</button><br />{data.user} · <button onClick={leave}>Log out</button><br />Version {data.version}</footer>
+        <footer><button className="trophy" onClick={openBoard}>🏆 Leaderboard</button><br />{data.user} · <button onClick={leave} title="Log out">Go ashore</button><br />Version {data.version}</footer>
       </aside>
       <main className={`${messages.length ? "" : "start"} mood-${mood}`}>
         {messages.length > 0 && (
@@ -293,7 +293,7 @@ export default function Page() {
           </div>
         )}
         <div className="messages">
-          {messages.length === 0 && <div className="hello"><div className="captains"><Logo size={64} /><span>vs</span><SunnyFace size={64} /></div><h1>What can I help you with?</h1>
+          {messages.length === 0 && <div className="hello"><div className="captains"><Logo size={64} /><span>vs</span><SunnyFace size={64} /></div><h1>What do you want, landlubber?</h1>
             <p>Ask something silly and watch his mood. Too silly, and it goes overboard. Rum helps.</p></div>}
           {messages.map((m, i) => (
             <div key={i} className={`message ${m.role}${m.rum ? " rum" : ""}${m.captain === "sunny" ? " sunny" : ""}`}>
@@ -319,12 +319,13 @@ export default function Page() {
         </div>
         {error && <p className="error">{error}</p>}
         <form className="ask" onSubmit={send}>
-          <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={`Message ${NAME}`} autoFocus />
+          <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Ask the old man…" aria-label={`Message ${NAME}`} autoFocus />
           <select value={model} onChange={(e) => setModel(e.target.value)} aria-label="Model">
             {data.models.map((m) => <option key={m}>{m}</option>)}
           </select>
           <button disabled={!draft.trim() || busy} aria-label="Send">↑</button>
         </form>
+        <div className="waves" aria-hidden="true" />
         {messages.length === 0 && (
           <div className="starters">
             {starters.map((s) => <button key={s} onClick={() => ask(s)}>{s}</button>)}
@@ -353,16 +354,16 @@ export default function Page() {
               </div>
             )}
             <small className="legend">⛈ mood steps up · 🌊 thrown overboard · ☀️ mood steps down · last 7 days</small>
-            <div className="actions"><button onClick={closeBoard} autoFocus>Close</button></div>
+            <div className="actions"><button onClick={closeBoard} autoFocus>Back on deck</button></div>
         </Modal>
       )}
       {toDelete && (
-        <Modal label="Delete this conversation?" onClose={() => setToDelete(null)}>
-            <h2>Delete this conversation?</h2>
-            <p>&ldquo;{toDelete.title}&rdquo; will be gone for good.</p>
+        <Modal label="Scuttle this chat?" onClose={() => setToDelete(null)}>
+            <h2>Scuttle this chat?</h2>
+            <p>&ldquo;{toDelete.title}&rdquo; goes to the bottom of the lake. For good.</p>
             <div className="actions">
-              <button onClick={() => setToDelete(null)} autoFocus>Cancel</button>
-              <button className="danger" onClick={remove}>Yes, delete</button>
+              <button onClick={() => setToDelete(null)} autoFocus>Keep it afloat</button>
+              <button className="danger" onClick={remove}>Scuttle it</button>
             </div>
         </Modal>
       )}
