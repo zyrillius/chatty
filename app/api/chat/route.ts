@@ -1,22 +1,18 @@
-// The whole backend: one address, /api/chat. GET lists the chats, POST asks the model.
+// The whole backend: one address, /api/chat. GET lists your chats, POST asks the model.
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { Pool } from "pg";
 import pkg from "@/package.json";
-
-function setting(name: string) {
-  const value = process.env[name];
-  if (!value) throw new Error(`The setting ${name} is missing`);
-  return value;
-}
+import { setting, signedInUser } from "@/lib/auth";
 
 type Message = { role: string; content: string; name?: string };
 
-// One table: a row is one chat with all its messages.
+// One table: a row is one chat with all its messages, and the GitHub name of its owner.
 let pool: Pool | undefined;
 async function db(sql: string, values: unknown[] = []) {
   pool ??= new Pool({ connectionString: setting("DATABASE_URL") });
   await pool.query("CREATE TABLE IF NOT EXISTS chats (id SERIAL PRIMARY KEY, title TEXT NOT NULL, messages JSONB NOT NULL)");
+  await pool.query("ALTER TABLE chats ADD COLUMN IF NOT EXISTS owner TEXT"); // older chats have none, so nobody sees them
   return (await pool.query(sql, values)).rows;
 }
 
@@ -35,40 +31,46 @@ async function askModel(messages: Message[]) {
   return (await response.json()).choices[0].message.content;
 }
 
-// Checks the access code, does the work, and writes one log line. Errors go back to the page as plain text.
-async function handle(request: Request, work: () => Promise<object>) {
+// Checks who is signed in, does the work, and writes one log line. Errors go back to the page as plain text.
+async function handle(request: Request, work: (user: string) => Promise<object>) {
   const started = Date.now();
   let response;
+  const user = signedInUser(request);
   try {
-    response = request.headers.get("X-Access-Code") === setting("ACCESS_CODE")
-      ? Response.json(await work())
-      : new Response("Wrong access code", { status: 401 });
+    response = user ? Response.json(await work(user)) : new Response("Please sign in", { status: 401 });
   } catch (error) {
     response = new Response((error as Error).message, { status: 500 });
   }
-  console.log(`${new Date().toISOString()} ${request.method} /api/chat status=${response.status} duration_ms=${Date.now() - started}`);
+  console.log(`${new Date().toISOString()} ${request.method} /api/chat user=${user ?? "-"} status=${response.status} duration_ms=${Date.now() - started}`);
   return response;
 }
 
 export function GET(request: Request) {
-  return handle(request, async () => ({
+  return handle(request, async (user) => ({
     version: pkg.version,
+    user,
     models: [setting("LLM_MODEL")], // what the drop-down on the page shows
-    chats: await db("SELECT * FROM chats ORDER BY id DESC"),
+    chats: await db("SELECT * FROM chats WHERE owner = $1 ORDER BY id DESC", [user]),
   }));
 }
 
-// Gets {"id": 2 or null, "name": "...", "message": "...", "model": "..."} and answers with the saved chat. The model is not used yet.
+// Gets {"id": 2 or null, "message": "...", "model": "..."} and answers with the saved chat. The model is not used yet.
+// The name in the chat is always the GitHub name: nobody can write as somebody else.
 export function POST(request: Request) {
-  return handle(request, async () => {
-    const { id, name, message } = await request.json();
-    const before: Message[] = id ? (await db("SELECT messages FROM chats WHERE id = $1", [id]))[0].messages : [];
-    const question = { role: "user", name, content: message };
+  return handle(request, async (user) => {
+    const { id, message } = await request.json();
+    let before: Message[] = [];
+    if (id) {
+      const [mine] = await db("SELECT messages FROM chats WHERE id = $1 AND owner = $2", [id, user]);
+      if (!mine) throw new Error("This chat does not exist, or it is not yours");
+      before = mine.messages;
+    }
+    const question = { role: "user", name: user, content: message };
     const answer = { role: "assistant", content: await askModel([...before, question]) };
     const added = JSON.stringify([question, answer]);
     const [chat] = id
-      ? await db("UPDATE chats SET messages = messages || $2::jsonb WHERE id = $1 RETURNING *", [id, added])
-      : await db("INSERT INTO chats (title, messages) VALUES ($1, $2) RETURNING *", [message.slice(0, 60), added]);
+      ? await db("UPDATE chats SET messages = messages || $2::jsonb WHERE id = $1 AND owner = $3 RETURNING *", [id, added, user])
+      : await db("INSERT INTO chats (title, messages, owner) VALUES ($1, $2, $3) RETURNING *", [message.slice(0, 60), added, user]);
     return chat;
   });
 }

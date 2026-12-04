@@ -1,4 +1,4 @@
-// The whole frontend: the door that asks for the access code, the list of chats, and the chat itself.
+// The whole frontend: the door with "Sign in with GitHub", the list of your chats, and the chat itself.
 "use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
@@ -6,13 +6,11 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 const NAME = "Grumpy Adam"; // the bot's name
 
 type Chat = { id: number; title: string; messages: { role: string; content: string; name?: string }[] };
-type Data = { version: string; models: string[]; chats: Chat[] }; // the first model is the standard one
+type Data = { version: string; user: string; models: string[]; chats: Chat[] }; // the first model is the standard one
 
 const Logo = ({ size }: { size: number }) => <img src="/icon.svg" width={size} height={size} alt="" />;
 
 export default function Page() {
-  const [name, setName] = useState("");
-  const [code, setCode] = useState("");
   const [data, setData] = useState<Data | null>(null);      // null: still at the door
   const [chatId, setChatId] = useState<number | null>(null); // null: a new chat. Comes from the address, for example /#12
   const [model, setModel] = useState("");                    // the model chosen in the drop-down
@@ -21,7 +19,11 @@ export default function Page() {
   const [error, setError] = useState("");
   const end = useRef<HTMLDivElement>(null);
 
-  useEffect(() => { if (localStorage.code) load(); }, []);   // the browser remembers the name and the code
+  useEffect(() => {                                          // signed in? The cookie says so. Back from GitHub with an error? Show it
+    const problem = new URLSearchParams(location.search).get("error");
+    if (problem) { setError(problem); history.replaceState(null, "", "/"); }
+    load(true);
+  }, []);
   useEffect(() => {                                          // ask for news every three seconds
     if (!data) return;
     const timer = setInterval(load, 3000);
@@ -38,31 +40,24 @@ export default function Page() {
   useEffect(() => { end.current?.scrollIntoView(); }, [saved.length, chatId, waiting]);
 
   async function api(method: string, body?: object) {
-    const response = await fetch("/api/chat", { method, body: JSON.stringify(body), headers: { "X-Access-Code": localStorage.code } });
+    const response = await fetch("/api/chat", { method, body: JSON.stringify(body) });
+    if (response.status === 401) { setData(null); throw new Error(""); } // not signed in (any more): back to the door
     if (!response.ok) throw new Error(await response.text());
     return response.json();
   }
 
-  function enter(event: FormEvent) {
-    event.preventDefault();
-    localStorage.name = name;
-    localStorage.code = code;
-    setError("");
-    load();
-  }
-
-  function leave() {
-    delete localStorage.code;
+  async function leave() {
+    await fetch("/api/logout", { method: "POST" });
     location.reload();
   }
 
-  async function load() {
+  async function load(first = false) {
     try {
       const data: Data = await api("GET");
       setData(data);
       setModel((model) => model || data.models[0]);
     } catch (e) {
-      setError((e as Error).message);
+      if ((e as Error).message || !first) setError((e as Error).message);
     }
   }
 
@@ -74,7 +69,7 @@ export default function Page() {
     setDraft("");
     setWaiting(message);
     try {
-      const chat: Chat = await api("POST", { id: chatId, name: localStorage.name, message, model });
+      const chat: Chat = await api("POST", { id: chatId, message, model });
       await load();
       location.hash = String(chat.id);
     } catch (e) {
@@ -86,19 +81,17 @@ export default function Page() {
 
   if (!data) {
     return (
-      <form className="gate" onSubmit={enter}>
+      <div className="gate">
         <Logo size={72} />
         <h1>Hi, I&apos;m {NAME}</h1>
-        <p>Who are you, and what is the access code?</p>
+        <p>Sign in with GitHub. Only invited sailors get on board.</p>
         {error && <p className="error">{error}</p>}
-        <input placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} autoFocus required />
-        <input type="password" placeholder="Access code" value={code} onChange={(e) => setCode(e.target.value)} required />
-        <button className="primary">Let&apos;s go</button>
-      </form>
+        <button className="primary" onClick={() => { location.href = "/api/login"; }}>Sign in with GitHub</button>
+      </div>
     );
   }
 
-  const messages = waiting ? [...saved, { role: "user", name: localStorage.name, content: waiting }] : saved;
+  const messages = waiting ? [...saved, { role: "user", name: data.user, content: waiting }] : saved;
 
   return (
     <div className="app">
@@ -110,7 +103,7 @@ export default function Page() {
             <button key={c.id} className={c.id === chatId ? "active" : ""} disabled={!!waiting} onClick={() => { location.hash = String(c.id); }}>{c.title}</button>
           ))}
         </nav>
-        <footer>{localStorage.name} · <button onClick={leave}>Log out</button><br />Version {data.version}</footer>
+        <footer>{data.user} · <button onClick={leave}>Log out</button><br />Version {data.version}</footer>
       </aside>
       <main className={messages.length ? "" : "start"}>
         <div className="messages">
