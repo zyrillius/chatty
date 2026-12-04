@@ -43,9 +43,15 @@ function moodOf(messages: Message[]) {
 // half way towards it, so it builds up over several silly questions. No tag, or a wrong one? The mood stays.
 // Small models write it sloppily, like "**mood:** 3]", so the tag only has to start a line or follow a "[".
 function readMood(text: string, before: number) {
-  const tag = /(?:^|\[)[\s*_]*mood[\s*_]*[:=]?[\s*_]*([1-5])(?!\d)[\s*_]*\]?/gim;
+  const tag = /(?:^|[[(])[\s*_]*mood[\s*_]*[:=]?[\s*_]*([1-5])(?!\d)[\s*_]*[\])]?/gim;
   const ratings = [...text.matchAll(tag)].map((match) => Number(match[1]));
-  const content = text.replace(tag, "").trim();
+  const content = text
+    .replace(tag, "")
+    .replace(/^.*your mood right now.*$/gim, "")           // he repeated the note about his mood: that is not for the chat
+    .replace(/(?:\d\s*)?of 5, (?:fair winds|a light breeze|choppy|a gale|a storm)[^\n]*/gi, "") // or a piece of it
+    .replace(/\[\s*\d\s*\]\s*$/, "")                         // a broken rating at the end, like "[0]"
+    .replace(/([.!?])\s+[0-5]\s*$/, "$1")                     // or a lone number after the last sentence
+    .trim();
   const rating = ratings.at(-1);
   if (!rating) return { content, mood: before };
   const halfWay = (before + rating) / 2; // round towards the rating, so every mood from 1 to 5 can be reached
@@ -154,8 +160,8 @@ export function POST(request: Request) {
       answer = { role: "assistant", content: OVERBOARD[Math.floor(Math.random() * OVERBOARD.length)], mood: 4, overboard: true };
     } else {
       const mood = rum ? Math.max(1, moodOf(before) - 1) : moodOf(before);
-      const said = readMood(await askModel([...before, question], "adam", chosen, `\n\nYour mood right now: ${mood} of 5, ${MOODS[mood]}.`), mood);
-      answer = { role: "assistant", content: said.content, mood: rum ? mood : said.mood }; // the rum decides, not his rating
+      const said = readMood(await askModel([...before, question], "adam", chosen, `\n\nYour mood right now (only for you, never write it): ${mood} of 5, ${MOODS[mood]}.`), mood);
+      answer = { role: "assistant", content: said.content || "Hmpf. Ask me something better.", mood: rum ? mood : said.mood }; // the rum decides, not his rating
     }
     const added = [question, answer];
     const [chat] = id
