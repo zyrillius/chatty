@@ -5,7 +5,7 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 
 const NAME = "Grumpy Adam"; // the bot's name
 
-type Chat = { id: number; title: string; messages: { role: string; content: string; name?: string; mood?: number; rum?: boolean }[] };
+type Chat = { id: number; title: string; messages: { role: string; content: string; name?: string; mood?: number; rum?: boolean; overboard?: boolean }[] };
 const RUM = "🥃 gives Adam a glass of rum"; // the server writes the same words into the chat
 type Data = { version: string; user: string; models: string[]; chats: Chat[] }; // the first model is the standard one
 
@@ -28,6 +28,7 @@ export default function Page() {
   const [waiting, setWaiting] = useState("");                // the question that the model is answering
   const [error, setError] = useState("");
   const [toDelete, setToDelete] = useState<Chat | null>(null); // the chat waiting for "yes, really delete"
+  const [sinking, setSinking] = useState<number | null>(null); // the message that Adam just threw overboard
   const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => {                                          // signed in? The cookie says so. Back from GitHub with an error? Show it
@@ -94,6 +95,10 @@ export default function Page() {
     setWaiting(message);
     try {
       const chat: Chat = await api("POST", { id: chatId, message, model });
+      if (chat.messages.at(-2)?.overboard) {                 // Adam threw it overboard: let it sink first
+        setSinking(chat.messages.length - 2);
+        setTimeout(() => setSinking(null), 1800);
+      }
       await load();
       location.hash = String(chat.id);
     } catch (e) {
@@ -162,7 +167,11 @@ export default function Page() {
           {messages.map((m, i) => (
             <div key={i} className={`message ${m.role}${m.rum ? " rum" : ""}`}>
               {m.role === "assistant" && <div className="face">{i === messages.length - 1 && <Logo size={28} />}</div>}
-              <div className="text"><small>{m.role === "assistant" ? NAME : m.name}</small>{m.content}</div>
+              {m.role === "user" && m.overboard
+                ? i === sinking
+                  ? <><div className="text sinking"><small>{m.name}</small>{m.content}</div><span className="splash" aria-hidden="true">💦</span></>
+                  : <div className="text sunk"><small>{m.name} · 🌊 thrown overboard</small><s>{m.content}</s></div>
+                : <div className="text"><small>{m.role === "assistant" ? NAME : m.name}</small>{m.content}</div>}
             </div>
           ))}
           {waiting && <div className="message assistant"><div className="face"><Logo size={28} /></div><div className="text"><small>{NAME}</small><div className="sea"><span className="boat">⛵</span></div></div></div>}

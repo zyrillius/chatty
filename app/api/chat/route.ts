@@ -5,10 +5,21 @@ import { Pool } from "pg";
 import pkg from "@/package.json";
 import { setting, signedInUser } from "@/lib/auth";
 
-type Message = { role: string; content: string; name?: string; mood?: number; rum?: boolean }; // mood: only on Adam's answers, 1 to 5
+type Message = { role: string; content: string; name?: string; mood?: number; rum?: boolean; overboard?: boolean }; // mood: only on Adam's answers, 1 to 5
 
 // Bribe the captain: once per chat you can give Adam a rum. He drinks it, and his mood drops by one step.
 const RUM = "🥃 gives Adam a glass of rum";
+
+// Man overboard: in a storm, Adam does not answer. He throws your message overboard, and that calms him down one step.
+// The model is not asked, and never sees these messages.
+const OVERBOARD = [
+  "Didn't like that one. Over the side it goes. Ask something better.",
+  "Splash. Your question is feeding the fish now. Try again, landlubber.",
+  "Man overboard! And no, I'm not turning the boat around.",
+  "That question just walked the plank. Next.",
+  "I threw it in the lake. The perch don't want it either.",
+  "Overboard. Ah, that felt good. Now ask something a sailor would ask.",
+];
 
 // Adam's mood, from 1 (fair winds) to 5 (storm). The last answer has the chat's mood. A new chat starts at 2.
 const START_MOOD = 2;
@@ -47,7 +58,7 @@ async function askModel(messages: Message[], mood: number) {
     body: JSON.stringify({
       model: setting("LLM_MODEL"),
       reasoning_effort: "none", // answer right away: a small model on a laptop thinks for a minute
-      messages: [{ role: "system", content: prompt }, ...messages.map(({ role, name, content }) => ({ role, content: name ? `${name}: ${content}` : content }))],
+      messages: [{ role: "system", content: prompt }, ...messages.filter((m) => !m.overboard).map(({ role, name, content }) => ({ role, content: name ? `${name}: ${content}` : content }))],
     }),
   });
   if (!response.ok) throw new Error(`The model answered with status ${response.status}: ${await response.text()}`);
@@ -92,9 +103,15 @@ export function POST(request: Request) {
     if (rum && !before.length) throw new Error("Adam drinks with people he knows. Ask him something first");
     if (rum && before.some((m) => m.rum)) throw new Error("Adam already had his rum in this chat");
     const question: Message = rum ? { role: "user", name: user, content: RUM, rum: true } : { role: "user", name: user, content: message };
-    const mood = rum ? Math.max(1, moodOf(before) - 1) : moodOf(before);
-    const said = readMood(await askModel([...before, question], mood), mood);
-    const answer = { role: "assistant", content: said.content, mood: rum ? mood : said.mood }; // the rum decides, not his rating
+    let answer: Message;
+    if (!rum && moodOf(before) === 5) {
+      question.overboard = true;
+      answer = { role: "assistant", content: OVERBOARD[Math.floor(Math.random() * OVERBOARD.length)], mood: 4, overboard: true };
+    } else {
+      const mood = rum ? Math.max(1, moodOf(before) - 1) : moodOf(before);
+      const said = readMood(await askModel([...before, question], mood), mood);
+      answer = { role: "assistant", content: said.content, mood: rum ? mood : said.mood }; // the rum decides, not his rating
+    }
     const added = JSON.stringify([question, answer]);
     const [chat] = id
       ? await db("UPDATE chats SET messages = messages || $2::jsonb WHERE id = $1 AND owner = $3 RETURNING *", [id, added, user])
