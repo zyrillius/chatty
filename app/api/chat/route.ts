@@ -151,7 +151,7 @@ export function POST(request: Request) {
     let before: Message[] = [];
     if (id) {
       const [mine] = await db("SELECT messages FROM chats WHERE id = $1 AND owner = $2", [id, user]);
-      if (!mine) throw new Error("This chat does not exist, or it is not yours");
+      if (!mine) throw new Error("That's not your boat, or it sank already");
       before = mine.messages;
     }
     if (rum && !before.length) throw new Error("Adam drinks with people he knows. Ask him something first");
@@ -178,7 +178,7 @@ export function POST(request: Request) {
 // Sunny answers Adam's newest answer, once. Not when Adam threw a message overboard: then Sunny keeps quiet.
 async function sunnySpeaks(id: number, model: string, user: string) {
   const [mine] = await db("SELECT messages FROM chats WHERE id = $1 AND owner = $2", [id, user]);
-  if (!mine) throw new Error("This chat does not exist, or it is not yours");
+  if (!mine) throw new Error("That's not your boat, or it sank already");
   const messages: Message[] = mine.messages;
   const last = messages.at(-1);
   if (!last || captainOf(last) !== "adam" || last.overboard) throw new Error("Captain Sunny has nothing to say right now");
@@ -193,7 +193,7 @@ async function sunnySpeaks(id: number, model: string, user: string) {
 async function pickSide(id: number, vote: Captain, user: string) {
   if (vote !== "adam" && vote !== "sunny") throw new Error("Pick Adam or Sunny");
   const [mine] = await db("SELECT messages FROM chats WHERE id = $1 AND owner = $2", [id, user]);
-  if (!mine) throw new Error("This chat does not exist, or it is not yours");
+  if (!mine) throw new Error("That's not your boat, or it sank already");
   const messages: Message[] = mine.messages;
   const last = messages.at(-1);
   if (!last || last.captain !== "sunny" || last.vote) throw new Error("There is nothing to pick a side on right now");
@@ -208,7 +208,7 @@ export function DELETE(request: Request) {
   return handle(request, async (user) => {
     const { id } = await request.json();
     const deleted = await db("DELETE FROM chats WHERE id = $1 AND owner = $2 RETURNING id", [id, user]);
-    if (!deleted.length) throw new Error("This chat does not exist, or it is not yours");
+    if (!deleted.length) throw new Error("That's not your boat, or it sank already");
     return { id };
   });
 }
