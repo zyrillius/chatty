@@ -12,6 +12,12 @@ jobs:
 
       - name: Is there a new version?
         run: |
+          # CI and docs changes don't change the app, so they need no new version.
+          app_files=$(git diff --name-only origin/main...HEAD | grep -vE '^\.github/|\.md$' || true)
+          if [ -z "$app_files" ]; then
+            echo "Only CI or docs files changed: no new version needed."
+            exit 0
+          fi
           if ! git diff origin/main -- package.json | grep -q '^+ *"version"'; then
             echo "::error::Raise the version in package.json. A changed app needs a new version."
             exit 1
