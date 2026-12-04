@@ -1,0 +1,21 @@
+# Runs on every pull request.
+name: Checks
+on: pull_request
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Is there a new version?
+        run: |
+          if ! git diff origin/main -- package.json | grep -q '^+ *"version"'; then
+            echo "::error::Raise the version in package.json. A changed app needs a new version."
+            exit 1
+          fi
+
+      - name: Does the app build?
+        run: docker build .

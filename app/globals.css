@@ -1,0 +1,115 @@
+/* One stylesheet for the whole app. Calm and friendly: white, soft greys, round shapes, and black only for the main buttons. */
+:root {
+  --ink: #0c2d48;
+  --muted: #5b7083;
+  --line: #d9e6f2;
+  --soft: #e8f2fb;
+  --side: #f4f8fc;
+  --radius: 18px;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body {
+  font: 15px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--ink); background: #fff; -webkit-font-smoothing: antialiased;
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; }
+button:disabled { cursor: default; }
+h1 { font-weight: 600; letter-spacing: -0.02em; }
+
+/* the door: asks for the access code */
+.gate {
+  max-width: 360px; margin: 18vh auto 0; padding: 40px 32px; text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+  border: 1px solid var(--line); border-radius: 28px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.06);
+}
+.gate h1 { font-size: 26px; }
+.gate p { color: var(--muted); margin-top: -6px; }
+.gate input { width: 100%; padding: 12px 18px; border: 1px solid var(--line); border-radius: 999px; outline: none; }
+.gate input:focus { border-color: #c7c7cc; }
+.primary {
+  width: 100%; padding: 12px; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 500;
+  transition: transform 0.1s;
+}
+.primary:active { transform: scale(0.98); }
+
+/* the layout: conversations on the left, the chat on the right */
+.app { display: grid; grid-template-columns: 270px 1fr; height: 100%; }
+aside {
+  background: var(--side); border-right: 1px solid var(--line); padding: 18px 12px;
+  display: flex; flex-direction: column; gap: 6px; min-height: 0;
+}
+.brand { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 600; padding: 2px 8px 14px; }
+.new {
+  display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 999px;
+  background: var(--ink); color: #fff; font-weight: 500; margin-bottom: 12px; transition: transform 0.1s, opacity 0.15s;
+}
+.new span { font-size: 20px; line-height: 1; }
+.new:hover { opacity: 0.85; }
+.new:active { transform: scale(0.98); }
+nav { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; flex: 1; }
+nav button {
+  text-align: left; padding: 9px 14px; border-radius: 10px; color: #3a3a3c;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background 0.15s;
+}
+nav button:hover { background: #efeff1; }
+nav button.active { background: #e9e9ec; color: var(--ink); font-weight: 500; }
+aside footer { font-size: 12px; line-height: 1.5; color: var(--muted); padding: 10px 8px 0; }
+
+/* the chat */
+main { display: flex; flex-direction: column; min-height: 0; padding: 0 24px 20px; }
+.messages {
+  flex: 1; overflow-y: auto; width: 100%; max-width: 760px; margin: 0 auto;
+  display: flex; flex-direction: column; gap: 22px; padding: 32px 0 16px;
+}
+main.start { justify-content: center; }
+main.start .messages { flex: none; overflow: visible; padding-bottom: 28px; }
+.hello { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.hello h1 { font-size: 28px; }
+
+.message { display: flex; gap: 12px; align-items: flex-start; }
+.message .text { white-space: pre-wrap; padding: 10px 18px; border: 1px solid var(--line); border-radius: var(--radius); max-width: 75%; }
+.message small { display: block; color: var(--muted); font-size: 12px; }
+.message .face { width: 28px; flex-shrink: 0; padding-top: 8px; }
+.message.user { justify-content: flex-end; }
+.message.user .text { background: var(--soft); border-color: var(--soft); }
+.message.user small { text-align: right; }
+
+.dots { display: flex; gap: 5px; padding: 9px 0 8px; }
+.dots i { width: 7px; height: 7px; border-radius: 50%; background: #b0b0b6; animation: bounce 1.2s infinite ease-in-out; }
+.dots i:nth-child(2) { animation-delay: 0.15s; }
+.dots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes bounce { 0%, 60%, 100% { transform: translateY(0); opacity: 0.5; } 30% { transform: translateY(-5px); opacity: 1; } }
+
+.error {
+  width: 100%; max-width: 760px; margin: 0 auto 12px; padding: 12px 18px; border-radius: 14px;
+  background: #fff0f2; color: #9f1239; white-space: pre-wrap; font-size: 14px;
+}
+.gate .error { margin: 0; text-align: left; }
+
+/* the message box */
+.ask {
+  width: 100%; max-width: 760px; margin: 0 auto; display: flex; align-items: center; gap: 8px;
+  padding: 8px 8px 8px 22px; border: 1px solid var(--line); border-radius: 999px; background: #fff;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06); transition: border-color 0.15s, box-shadow 0.15s;
+}
+.ask:focus-within { border-color: #d1d1d6; box-shadow: 0 6px 28px rgba(0, 0, 0, 0.09); }
+.ask input { flex: 1; min-width: 0; border: 0; outline: none; background: none; padding: 8px 0; }
+.ask select {
+  field-sizing: content; max-width: 210px; padding: 8px 10px; border: 0; border-radius: 999px; outline: none; background: none;
+  color: var(--muted); font-size: 13px; text-overflow: ellipsis; cursor: pointer; transition: background 0.15s;
+}
+.ask select:hover { background: var(--soft); }
+.ask button {
+  width: 38px; height: 38px; border-radius: 50%; background: var(--ink); color: #fff;
+  font-size: 20px; line-height: 1; transition: opacity 0.15s, transform 0.1s;
+}
+.ask button:disabled { opacity: 0.15; }
+.ask button:not(:disabled):active { transform: scale(0.92); }
+
+@media (max-width: 720px) {
+  .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  aside { border-right: 0; border-bottom: 1px solid var(--line); max-height: 190px; }
+  main { padding: 0 14px 14px; }
+}

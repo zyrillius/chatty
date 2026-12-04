@@ -1,0 +1,19 @@
+# The app and its database on one machine: docker compose up --build
+# Only the database: docker compose up -d db
+services:
+  app:
+    build: .
+    ports: ["3000:3000"]
+    env_file: .env
+    environment:
+      # Inside Docker, "localhost" is the container itself. These two replace the lines in .env.
+      DATABASE_URL: postgres://chat:chat@db:5432/chat
+      LLM_BASE_URL: http://host.docker.internal:11434/v1
+    depends_on: [db]
+  db:
+    image: postgres:18-alpine
+    environment: { POSTGRES_USER: chat, POSTGRES_PASSWORD: chat, POSTGRES_DB: chat }
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: ["db:/var/lib/postgresql"]
+volumes:
+  db:
