@@ -50,8 +50,11 @@ function readMood(text: string, before: number) {
     .replace(tag, "")
     .replace(/^.*your mood right now.*$/gim, "")           // he repeated the note about his mood: that is not for the chat
     .replace(/(?:\d\s*)?of 5, (?:fair winds|a light breeze|choppy|a gale|a storm)[^\n]*/gi, "") // or a piece of it
-    .replace(/\[\s*\d\s*\]\s*$/, "")                         // a broken rating at the end, like "[0]"
+    .replace(/\[[^\]\n]{0,20}\]/g, "")                        // any other short tag in brackets, like "[0]", "[zoor: 0]" or "[Sad]"
     .replace(/([.!?])\s+[0-5]\s*$/, "$1")                     // or a lone number after the last sentence
+    .replace(/^\s*(?:[Gg]rumpy [Aa]dam|[Aa]dam|[a-z]{2,15}):\s+/, "") // a name in front, like "Adam:" or "zoor:" (a sentence starts with a capital)
+    .replace(/[ \t]{2,}/g, " ")                                // the gaps the tags left
+    .replace(/\n{3,}/g, "\n\n")
     .trim();
   const rating = ratings.at(-1);
   if (!rating) return { content, mood: before };
