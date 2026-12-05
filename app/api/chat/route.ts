@@ -97,6 +97,7 @@ function listModels() {
 async function askModel(messages: Message[], captain: Captain, model: string, extra = "") {
   const prompt = readFileSync(CAPTAINS[captain].prompt, "utf8") + extra;
   const said = (m: Message) => (m.role === "user" ? m.name : CAPTAINS[captainOf(m)!].name);
+  const name = CAPTAINS[captain].name;
   const response = await fetch(`${setting("LLM_BASE_URL")}/chat/completions`, {
     method: "POST",
     headers: { Authorization: `Bearer ${setting("LLM_API_KEY")}`, "Content-Type": "application/json" },
@@ -106,9 +107,23 @@ async function askModel(messages: Message[], captain: Captain, model: string, ex
       messages: [{ role: "system", content: prompt }, ...messages.filter((m) => !m.overboard).map((m) =>
         captainOf(m) === captain ? { role: "assistant", content: m.content } : { role: "user", content: `${said(m)}: ${m.content}` })],
     }),
+  }).catch((error) => {                                     // the model cannot be reached at all
+    console.log(`The model could not be reached: ${(error as Error).message}`);
+    throw new Error(`${name}'s radio is dead: the model cannot be reached. Try again in a minute.`);
   });
-  if (!response.ok) throw new Error(`The model answered with status ${response.status}: ${await response.text()}`);
+  if (!response.ok) {                                       // the details go to the log, a sentence a person understands to the page
+    console.log(`The model answered with status ${response.status}: ${(await response.text()).slice(0, 300)}`);
+    throw new Error(modelTrouble(name, response.status));
+  }
   return (await response.json()).choices[0].message.content;
+}
+
+// What went wrong with the model, in words for the person at the keyboard
+function modelTrouble(name: string, status: number) {
+  if (status === 401 || status === 403) return `${name} lost his voice: the model key does not work. Tell the owner of this app.`;
+  if (status === 404) return `${name} does not know that model. Pick another one next to the message box.`;
+  if (status === 429) return `${name} needs a breather: too many questions at once. Try again in a minute.`;
+  return `${name}'s radio is down: the model did not answer (status ${status}). Try again in a minute.`;
 }
 
 // Checks who is signed in, does the work, and writes one log line. Errors go back to the page as plain text.
