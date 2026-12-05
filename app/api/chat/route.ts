@@ -112,7 +112,8 @@ async function askModel(messages: Message[], captain: Captain, model: string, ex
     throw new Error(`${name}'s radio is dead: the model cannot be reached. Try again in a minute.`);
   });
   if (!response.ok) {                                       // the details go to the log, a sentence a person understands to the page
-    console.log(`The model answered with status ${response.status}: ${(await response.text()).slice(0, 300)}`);
+    const details = await response.text().catch(() => "(the answer broke off)");
+    console.log(`The model answered with status ${response.status}: ${details.slice(0, 300)}`);
     throw new Error(modelTrouble(name, response.status));
   }
   return (await response.json()).choices[0].message.content;

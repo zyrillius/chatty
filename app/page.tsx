@@ -218,8 +218,8 @@ export default function Page() {
     try {
       await api("POST", { id: chat.id, sunny: true, model });
       await load();
-    } catch {
-      // Sunny is quiet this time: Adam has the last word, and that is fine
+    } catch (e) {
+      setError((e as Error).message);                        // Adam's answer is saved: only Sunny's is missing
     }
     setSunnyTyping(false);
   }
