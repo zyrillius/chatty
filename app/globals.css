@@ -263,3 +263,7 @@ main.mood-5 .waves { transform: scaleY(1.6); animation-duration: 4s; opacity: 0.
 /* The start screen of a new chat lies on an old sea chart: faint, so it never gets in the way */
 main.start { background: url("/chart.svg") no-repeat center 42% / min(820px, 120%) auto; }
 @media (max-width: 360px) { .brand span { display: none; } }   /* the narrowest phones: Adam's face is name enough */
+
+/* Sunny could not answer: his error, and a button to ask him again, under Adam's answer */
+.pick:has(.error) { flex-wrap: wrap; justify-content: center; text-align: center; }
+.pick .error { margin: 0; padding: 6px 12px; border-radius: 12px; font-size: 13px; }

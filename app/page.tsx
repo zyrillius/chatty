@@ -93,6 +93,7 @@ export default function Page() {
   const [waiting, setWaiting] = useState("");                // the question that the model is answering
   const [sunnyTyping, setSunnyTyping] = useState(false);     // Adam has answered, and Sunny is writing his reply
   const [error, setError] = useState("");
+  const [sunnyFailed, setSunnyFailed] = useState<{ chat: number; message: string } | null>(null); // shown in that chat only
   const [toDelete, setToDelete] = useState<Chat | null>(null); // the chat waiting for "yes, really delete"
   const [board, setBoard] = useState<Board | "loading" | null>(null); // the leaderboard, when it is open
   const boardRequest = useRef(0);                            // which opening of the leaderboard the numbers are for
@@ -192,6 +193,7 @@ export default function Page() {
   async function ask(message: string) {
     if (!message || busy) return;
     setError("");
+    setSunnyFailed(null);
     setDraft("");
     setWaiting(message);
     try {
@@ -214,12 +216,13 @@ export default function Page() {
   async function sunnyReplies(chat: Chat) {                  // Adam has had his say: now Sunny. Not after a message went overboard
     const last = chat.messages.at(-1);
     if (!last || last.role !== "assistant" || last.captain || last.overboard) return;
+    setSunnyFailed(null);
     setSunnyTyping(true);
     try {
       await api("POST", { id: chat.id, sunny: true, model });
       await load();
-    } catch (e) {
-      setError((e as Error).message);                        // Adam's answer is saved: only Sunny's is missing
+    } catch (e) {                                            // Adam's answer is saved: only Sunny's is missing, and he can try again
+      if ((e as Error).message) setSunnyFailed({ chat: chat.id, message: (e as Error).message });
     }
     setSunnyTyping(false);
   }
@@ -265,6 +268,8 @@ export default function Page() {
   const messages = waiting ? [...saved, { role: "user", name: data.user, content: waiting, rum: waiting === RUM }] : saved;
   const hadRum = saved.some((m) => m.rum);
   const canPick = !busy && saved.at(-1)?.captain === "sunny" && !saved.at(-1)?.vote;
+  const open = data.chats.find((c) => c.id === chatId);
+  const sunnyRetry = !busy && open && sunnyFailed?.chat === open.id && open.messages.at(-1)?.role === "assistant" && !open.messages.at(-1)?.captain;
   const mood = saved.findLast((m) => m.mood)?.mood ?? 2;
 
   return (
@@ -315,6 +320,12 @@ export default function Page() {
           )}
           {waiting && <div className="message assistant"><div className="face"><Face src={adamFace(mood)} /></div><div className="text"><small>{NAME}</small><div className="sea"><span className="boat">⛵</span></div></div></div>}
           {sunnyTyping && <div className="message assistant sunny"><div className="face"><Face src={mood >= 4 ? "/sunny-nervous.svg" : "/sunny.svg"} /></div><div className="text"><small>{SUNNY}</small><div className="typing" aria-label={`${SUNNY} is typing`}><i /><i /><i /></div></div></div>}
+          {sunnyRetry && (
+            <div className="pick">
+              <span className="error">{sunnyFailed.message}</span>
+              <button onClick={() => sunnyReplies(open)}>☀️ Ask Sunny again</button>
+            </div>
+          )}
           <div ref={end} />
         </div>
         {error && <p className="error">{error}</p>}
