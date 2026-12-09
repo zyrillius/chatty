@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Grumpy Adam</title>
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/globals.css">
+</head>
+<body>
+  <div class="gate">
+    <img src="/icon.svg" width="72" height="72" alt="">
+    <h1>Ahoy. I'm Grumpy Adam.</h1>
+    <p>Show me your GitHub papers, then come aboard. And wipe your feet.</p>
+    {% if error %}<p class="error">{{ error }}</p>{% endif %}
+    <form action="/api/login"><button class="primary">Come aboard with GitHub</button></form>
+  </div>
+</body>
+</html>

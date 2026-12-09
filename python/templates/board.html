@@ -1,0 +1,21 @@
+{# The leaderboard, in a window over the page. Escape, a click outside or the button closes it. #}
+<dialog class="dialog board" data-open data-remove aria-label="Leaderboard">
+  <h2>🏆 This week on board</h2>
+  <p>&ldquo;Don't be proud of it.&rdquo; &mdash; Grumpy Adam</p>
+  <div class="boards">
+    <section>
+      <h3><img src="/adam-storm.svg" width="28" height="28" alt=""> Made Adam angriest</h3>
+      {% if board.angriest %}<ol>
+        {% for s in board.angriest %}<li class="{{ 'me' if s.name == user }}"><span>{{ s.name }}</span><b>{{ s.angry }} ⛈</b>{% if s.overboard %}<small>{{ s.overboard }} 🌊</small>{% endif %}</li>{% endfor %}
+      </ol>{% else %}<p class="empty">Nobody has annoyed him this week. Yet.</p>{% endif %}
+    </section>
+    <section>
+      <h3><img src="/adam-fair.svg" width="28" height="28" alt=""> Calmed him down</h3>
+      {% if board.calmest %}<ol>
+        {% for s in board.calmest %}<li class="{{ 'me' if s.name == user }}"><span>{{ s.name }}</span><b>{{ s.calm }} ☀️</b></li>{% endfor %}
+      </ol>{% else %}<p class="empty">Nobody has managed it. Rum might help.</p>{% endif %}
+    </section>
+  </div>
+  <small class="legend">⛈ mood steps up · 🌊 thrown overboard · ☀️ mood steps down · last 7 days</small>
+  <div class="actions"><form method="dialog"><button autofocus>Back on deck</button></form></div>
+</dialog>
