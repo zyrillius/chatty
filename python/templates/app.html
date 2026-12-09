@@ -1,0 +1,123 @@
+{# The whole app: the list of chats on the left, the open chat on the right. The server sends it again after every click. #}
+{% set chat_id = chat.id if chat else "" %}
+<div class="app" id="app">
+  <aside>
+    <div class="brand"><img src="/icon.svg" width="30" height="30" alt=""> <span>Grumpy Adam</span></div>
+    <button class="new" hx-get="/" hx-push-url="true" {{ "disabled" if busy }}><span>+</span> New voyage</button>
+    <nav>
+      {% for c in chats %}
+      <div class="item">
+        <button class="{{ 'active' if c.id == chat_id }}" hx-get="/chat/{{ c.id }}" hx-push-url="true" {{ "disabled" if busy }}>{{ c.title }}</button>
+        <button class="delete" aria-label="Delete {{ c.title }}" title="Scuttle this chat" onclick="document.getElementById('scuttle-{{ c.id }}').showModal()" {{ "disabled" if busy }}>🗑</button>
+      </div>
+      {% endfor %}
+    </nav>
+    <footer>
+      <button class="trophy" hx-get="/leaderboard" hx-target="#dialogs" hx-swap="innerHTML">🏆 Leaderboard</button><br>
+      {{ user }} · <form method="post" action="/api/logout" hx-boost="false"><button title="Log out">Go ashore</button></form><br>
+      Python {{ version }}
+    </footer>
+  </aside>
+
+  <main class="{{ 'start' if empty }} mood-{{ mood }}{{ ' mutiny' if mutiny }}">
+    {% if not empty %}
+    <div class="weather">
+      <div class="barometer mood-{{ mood }}" title="Grumpy Adam's mood: {{ mood }} of 5">
+        <span>{{ mood_label }}</span>
+        <span class="scale" aria-hidden="true">{% for n in range(1, 6) %}<i class="{{ 'on' if n <= mood }}"></i>{% endfor %}</span>
+      </div>
+      <button class="rum-button" hx-post="/rum" hx-vals='{{ {"chat": chat_id|string}|tojson }}' hx-include="#model"
+        {{ "disabled" if busy or had_rum or not chat }}
+        title="{{ 'Give Grumpy Adam a rum: he takes the helm back from Sunny' if mutiny else 'Grumpy Adam already had his rum in this chat' if had_rum else 'Give Grumpy Adam a rum: his mood drops one step. Once per chat' }}">
+        🥃 {{ "Rum for Adam!" if mutiny else "Rum's gone" if had_rum else "Give rum" }}
+      </button>
+    </div>
+    {% endif %}
+    {% if mutiny %}<p class="mutiny-banner">☀️ <b>Mutiny!</b> Captain Sunny has taken the helm, and Adam sulks below deck. Only a rum gets him back.</p>{% endif %}
+
+    <div class="messages">
+      {% if empty %}
+      <div class="hello">
+        <div class="captains"><img src="/icon.svg" width="64" height="64" alt=""><span>vs</span><img src="/sunny.svg" width="64" height="64" alt=""></div>
+        <h1>What do you want, landlubber?</h1>
+        <p>Ask something silly and watch his mood. Too silly, and it goes overboard. Rum helps.</p>
+      </div>
+      {% endif %}
+
+      {% for m in messages %}
+      <div class="{{ m.classes }}">
+        {% if m.face %}<div class="face"><img src="{{ m.face }}" width="36" height="36" alt=""></div>{% endif %}
+        {% if m.overboard == "sinking" %}
+        <div class="text sinking"><small>{{ m.label }}</small>{{ m.content }}</div><span class="splash" aria-hidden="true">💦</span>
+        {% elif m.overboard == "sunk" %}
+        <div class="text sunk"><small>{{ m.label }} · 🌊 thrown overboard</small><s>{{ m.content }}</s></div>
+        {% else %}
+        <div class="text"><small>{{ m.label }}</small>{{ m.content }}{% if m.verdict %}<small class="verdict">{{ m.verdict }}</small>{% endif %}</div>
+        {% endif %}
+      </div>
+      {% endfor %}
+
+      {% if can_pick %}
+      <div class="pick">
+        Who's right?
+        <button hx-post="/vote" hx-vals='{{ {"chat": chat_id|string, "side": "adam"}|tojson }}'>⚓ Adam</button>
+        <button hx-post="/vote" hx-vals='{{ {"chat": chat_id|string, "side": "sunny"}|tojson }}'>☀️ Sunny</button>
+      </div>
+      {% endif %}
+
+      {% if pending %}
+      <div class="message user{{ ' rum' if pending_rum }}"><div class="text"><small>{{ user }}</small>{{ pending }}</div></div>
+      <div class="message assistant{{ ' sunny' if sunny_at_helm }}">
+        <div class="face"><img src="{{ '/sunny.svg' if sunny_at_helm else adam_face }}" width="36" height="36" alt=""></div>
+        <div class="text"><small>{{ "Captain Sunny · at the helm" if sunny_at_helm else "Grumpy Adam" }}</small><div class="sea"><span class="boat">⛵</span></div></div>
+      </div>
+      {% elif next_step and next_step.url == "/sunny" %}
+      <div class="message assistant sunny">
+        <div class="face"><img src="{{ '/sunny-nervous.svg' if mood >= 4 else '/sunny.svg' }}" width="36" height="36" alt=""></div>
+        <div class="text"><small>Captain Sunny</small><div class="typing" aria-label="Captain Sunny is typing"><i></i><i></i><i></i></div></div>
+      </div>
+      {% endif %}
+
+      {% if sunny_retry %}
+      <div class="pick">
+        {% if error %}<span class="error">{{ error }}</span>{% endif %}
+        <button hx-post="/sunny" hx-vals='{{ {"chat": chat_id|string}|tojson }}' hx-include="#model">☀️ Ask Sunny again</button>
+      </div>
+      {% endif %}
+      <div class="end"></div>
+    </div>
+
+    {% if error and not sunny_retry %}<p class="error">{{ error }}</p>{% endif %}
+    <form class="ask" hx-post="/ask" hx-disabled-elt="find button">
+      <input type="hidden" name="chat" value="{{ chat_id }}">
+      <input name="message" value="{{ draft }}" placeholder="Ask the old man…" aria-label="Message Grumpy Adam" autocomplete="off" autofocus>
+      <select id="model" name="model" aria-label="Model">
+        {% for m in models %}<option {{ "selected" if m == model }}>{{ m }}</option>{% endfor %}
+      </select>
+      <button aria-label="Send" {{ "disabled" if busy }}>↑</button>
+    </form>
+    <div class="waves" aria-hidden="true"></div>
+    {% if empty %}
+    <div class="starters">
+      {% for s in starters %}<button hx-post="/ask" hx-vals='{{ {"message": s, "chat": ""}|tojson }}' hx-include="#model">{{ s }}</button>{% endfor %}
+    </div>
+    {% endif %}
+  </main>
+
+  {# "Scuttle this chat?": one window per chat, opened by its 🗑 #}
+  {% for c in chats %}
+  <dialog id="scuttle-{{ c.id }}" class="dialog" aria-label="Scuttle this chat?">
+    <h2>Scuttle this chat?</h2>
+    <p>&ldquo;{{ c.title }}&rdquo; goes to the bottom of the lake. For good.</p>
+    <div class="actions">
+      <form method="dialog"><button autofocus>Keep it afloat</button></form>
+      <button class="danger" hx-post="/delete" hx-vals='{{ {"chat": c.id|string, "open_chat": chat_id|string}|tojson }}' hx-include="#model">Scuttle it</button>
+    </div>
+  </dialog>
+  {% endfor %}
+
+  {# What comes next: right after this is shown, htmx asks the server for Adam's or Sunny's answer #}
+  {% if next_step %}
+  <div hx-post="{{ next_step.url }}" hx-trigger="load" hx-vals='{{ next_step["values"]|tojson }}' hx-include="#model"></div>
+  {% endif %}
+</div>

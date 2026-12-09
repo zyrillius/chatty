@@ -1,0 +1,6 @@
+/* What the Python app needs on top of app/globals.css: its windows are native <dialog> elements. */
+dialog.dialog { border: 0; color: inherit; margin: auto; max-height: 90dvh; overflow-y: auto; }
+dialog.dialog::backdrop { background: rgba(12, 45, 72, 0.4); }
+aside footer form { display: inline; }
+/* An empty message box: the send button rests, like in the Next.js app */
+.ask:has(input[name="message"]:placeholder-shown) button { opacity: 0.35; pointer-events: none; }

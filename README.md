@@ -9,7 +9,9 @@ It runs online at https://grumpy-adam.vercel.app
 - **Two captains.** Adam answers first: the insult, then the correct answer. Then Captain Sunny types his reply, shocked by Adam and full of sunshine. Under the newest answer, pick a side: **⚓ Adam** or **☀️ Sunny**.
 - **Adam's mood.** A barometer shows it, from ☀️ Fair winds to ⛈ Storm. Silly questions push it up, good sailing questions bring it down, and so does siding with Adam. Siding with Sunny makes it worse. The worse his mood, the shorter and ruder he gets, and in a gale the chat rolls.
 - **Faces that show it.** Adam goes red in a gale, steams in a storm, and looks tipsy after the rum. Sunny sweats when Adam is angry.
-- **Man overboard.** In a storm, Adam does not answer: he throws your message overboard, and that calms him down a step.
+- **Man overboard.** In a storm, Adam throws silly questions overboard without answering, and that calms him down a step. Anything else, like an insult or a joke, he answers, shouting.
+- **Adam mutters.** The angrier he is, the more often he snaps back at Sunny's answer, in a small grey line.
+- **Mutiny.** Side with Sunny three times in a row and Sunny takes the helm: he answers first, and Adam mutters from below deck. Only a rum gets Adam back to the helm.
 - **Bribe the captain.** Once per chat, give him a 🥃 rum: his mood drops a step.
 - **🏆 Leaderboard.** Who made Adam angriest in the last 7 days, and who calmed him down most.
 - **Starter questions** for a new chat, **a choice of model** next to the message box, and **deleting** a chat with 🗑. It works on a phone too.
@@ -28,6 +30,7 @@ It runs online at https://grumpy-adam.vercel.app
 | `package.json` | The libraries, and the version of the app |
 | `Dockerfile` | The recipe for the package |
 | `.github/workflows/` | The pipeline: the checks for a pull request, and Claude's review |
+| `python/` | The same app in Python (FastAPI and htmx), for your laptop. It shares the prompts, the faces and the database. See `python/README.md` |
 
 ## Settings
 
@@ -37,6 +40,7 @@ It runs online at https://grumpy-adam.vercel.app
 | `LLM_BASE_URL` | Where the model runs. On your laptop: Ollama. Online: from your lecturer, without a slash at the end |
 | `LLM_API_KEY` | On your laptop: any word. Online: the real key from your lecturer, only on your host, never in Git |
 | `LLM_MODEL` | The standard model, first in the drop-down. On your laptop: a model from `ollama ls`. Online: from your lecturer. The drop-down also lists the provider's other models, without the ones whose name says they cannot chat (like `embed`, `tts` or `whisper`): a rough filter, so now and then one slips through. Does the provider not answer? Then it shows only this one. Very small models, like `qwen3.5:0.8b`, ramble: for good jokes, choose a bigger one |
+| `LLM_MODELS` | Optional. Only these models in the drop-down, separated by commas, like `qwen/qwen3.8-27b`. Useful with a provider that offers hundreds of models, like OpenRouter. Not set: the provider's whole list |
 | `AUTH_GITHUB_ID` | The Client ID of your GitHub OAuth app. One app for your laptop, one for your host: the callback address differs |
 | `AUTH_GITHUB_SECRET` | The client secret of that OAuth app. Never in Git |
 | `AUTH_SECRET` | A long random value that signs the login cookie: `openssl rand -base64 32`. Never in Git |

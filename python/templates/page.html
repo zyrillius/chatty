@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Grumpy Adam</title>
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/globals.css">
+  <link rel="stylesheet" href="/python.css">
+  <script src="/htmx.min.js"></script>
+  <script src="/python.js" defer></script>
+</head>
+<!-- Every click swaps in a new #app from the server. The leaderboard opens in #dialogs, outside of it. -->
+<body hx-target="#app" hx-swap="outerHTML">
+  {% include "app.html" %}
+  <div id="dialogs"></div>
+</body>
+</html>

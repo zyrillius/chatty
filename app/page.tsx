@@ -6,7 +6,8 @@ import { FormEvent, ReactNode, useEffect, useRef, useState } from "react";
 const NAME = "Grumpy Adam"; // the bot's name
 const SUNNY = "Captain Sunny"; // his far too cheerful rival, who answers after him
 
-type Chat = { id: number; title: string; messages: { role: string; content: string; name?: string; mood?: number; rum?: boolean; overboard?: boolean; captain?: string; vote?: string }[] };
+// jab: a line Adam mutters at Sunny. mutiny: Sunny has taken the helm in this chat, until somebody gives Adam a rum
+type Chat = { id: number; title: string; mutiny?: boolean; messages: { role: string; content: string; name?: string; mood?: number; rum?: boolean; overboard?: boolean; captain?: string; vote?: string; jab?: boolean }[] };
 const RUM = "🥃 gives Adam a glass of rum"; // the server writes the same words into the chat
 
 // A new chat offers three of these, picked at random: one click, and Adam is already annoyed
@@ -36,6 +37,7 @@ function faceOf(messages: Message[], i: number) {
   const m = messages[i];
   if (m.captain === "sunny") return (messages[i - 1]?.mood ?? 2) >= 4 ? "/sunny-nervous.svg" : "/sunny.svg";
   if (m.overboard) return "/adam-storm.svg";
+  if (m.jab) return adamFace(messages.slice(0, i).findLast((x) => x.mood)?.mood ?? 2);
   if (messages[i - 1]?.rum) return "/adam-rum.svg";
   return adamFace(m.mood ?? 2);
 }
@@ -215,7 +217,7 @@ export default function Page() {
 
   async function sunnyReplies(chat: Chat) {                  // Adam has had his say: now Sunny. Not after a message went overboard
     const last = chat.messages.at(-1);
-    if (!last || last.role !== "assistant" || last.captain || last.overboard) return;
+    if (!last || last.role !== "assistant" || last.captain || last.overboard || last.jab) return;
     setSunnyFailed(({ [chat.id]: _, ...others }) => others);
     setSunnyTyping(true);
     try {
@@ -267,9 +269,11 @@ export default function Page() {
   }
 
   const messages = waiting ? [...saved, { role: "user", name: data.user, content: waiting, rum: waiting === RUM }] : saved;
-  const hadRum = saved.some((m) => m.rum);
-  const canPick = !busy && saved.at(-1)?.captain === "sunny" && !saved.at(-1)?.vote;
   const open = data.chats.find((c) => c.id === chatId);
+  const mutiny = !!open?.mutiny;
+  const hadRum = saved.some((m) => m.rum) && !mutiny;        // in a mutiny, one more rum is allowed: it brings Adam back
+  const sunnys = saved.at(-1)?.jab ? saved.at(-2) : saved.at(-1); // Sunny's answer, maybe with Adam's jab after it
+  const canPick = !busy && !mutiny && sunnys?.captain === "sunny" && !sunnys.vote;
   const sunnyRetry = !busy && open && sunnyFailed[open.id]?.after === open.messages.length; // still Adam's answer, nothing since
   const mood = saved.findLast((m) => m.mood)?.mood ?? 2;
 
@@ -288,27 +292,28 @@ export default function Page() {
         </nav>
         <footer><button className="trophy" onClick={openBoard}>🏆 Leaderboard</button><br />{data.user} · <button onClick={leave} title="Log out">Go ashore</button><br />Version {data.version}</footer>
       </aside>
-      <main className={`${messages.length ? "" : "start"} mood-${mood}`}>
+      <main className={`${messages.length ? "" : "start"} mood-${mood}${mutiny ? " mutiny" : ""}`}>
         {messages.length > 0 && (
           <div className="weather">
             <Barometer mood={mood} />
             <button className="rum-button" disabled={busy || hadRum || !chatId} onClick={giveRum}
-              title={hadRum ? `${NAME} already had his rum in this chat` : `Give ${NAME} a rum: his mood drops one step. Once per chat`}>
-              🥃 {hadRum ? "Rum's gone" : "Give rum"}
+              title={mutiny ? `Give ${NAME} a rum: he takes the helm back from Sunny` : hadRum ? `${NAME} already had his rum in this chat` : `Give ${NAME} a rum: his mood drops one step. Once per chat`}>
+              🥃 {mutiny ? "Rum for Adam!" : hadRum ? "Rum's gone" : "Give rum"}
             </button>
           </div>
         )}
+        {mutiny && <p className="mutiny-banner">☀️ <b>Mutiny!</b> Captain Sunny has taken the helm, and Adam sulks below deck. Only a rum gets him back.</p>}
         <div className="messages">
           {messages.length === 0 && <div className="hello"><div className="captains"><Logo size={64} /><span>vs</span><SunnyFace size={64} /></div><h1>What do you want, landlubber?</h1>
             <p>Ask something silly and watch his mood. Too silly, and it goes overboard. Rum helps.</p></div>}
           {messages.map((m, i) => (
-            <div key={i} className={`message ${m.role}${m.rum ? " rum" : ""}${m.captain === "sunny" ? " sunny" : ""}`}>
+            <div key={i} className={`message ${m.role}${m.rum ? " rum" : ""}${m.captain === "sunny" ? " sunny" : ""}${m.jab ? " jab" : ""}${m.jab && i === messages.length - 1 ? " last" : ""}`}>
               {m.role === "assistant" && <div className="face"><Face src={faceOf(messages, i)} /></div>}
               {m.role === "user" && m.overboard
                 ? i === sinking
                   ? <><div className="text sinking"><small>{m.name}</small>{m.content}</div><span className="splash" aria-hidden="true">💦</span></>
                   : <div className="text sunk"><small>{m.name} · 🌊 thrown overboard</small><s>{m.content}</s></div>
-                : <div className="text"><small>{m.role === "user" ? m.name : m.captain === "sunny" ? SUNNY : NAME}</small>{m.content}
+                : <div className="text"><small>{m.role === "user" ? m.name : m.captain === "sunny" ? SUNNY : m.jab ? `${NAME} · ${mutiny ? "below deck" : "muttering"}` : NAME}</small>{m.content}
                     {m.vote && <small className="verdict">{m.vote === "sunny" ? "☀️ You sided with Sunny. Adam is furious" : "⚓ You sided with Adam. He almost smiled"}</small>}</div>}
             </div>
           ))}
@@ -319,7 +324,7 @@ export default function Page() {
               <button onClick={() => pickSide("sunny")}>☀️ Sunny</button>
             </div>
           )}
-          {waiting && <div className="message assistant"><div className="face"><Face src={adamFace(mood)} /></div><div className="text"><small>{NAME}</small><div className="sea"><span className="boat">⛵</span></div></div></div>}
+          {waiting && <div className={`message assistant${mutiny && waiting !== RUM ? " sunny" : ""}`}><div className="face"><Face src={mutiny && waiting !== RUM ? "/sunny.svg" : adamFace(mood)} /></div><div className="text"><small>{mutiny && waiting !== RUM ? `${SUNNY} · at the helm` : NAME}</small><div className="sea"><span className="boat">⛵</span></div></div></div>}
           {sunnyTyping && <div className="message assistant sunny"><div className="face"><Face src={mood >= 4 ? "/sunny-nervous.svg" : "/sunny.svg"} /></div><div className="text"><small>{SUNNY}</small><div className="typing" aria-label={`${SUNNY} is typing`}><i /><i /><i /></div></div></div>}
           {sunnyRetry && (
             <div className="pick">
